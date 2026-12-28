@@ -55,16 +55,17 @@ button{flex:1}
 <p class="muted">Chart source: TradingView | Delta India</p>
 </div>
 
-<div class="card">
-<h3>SMC / ICT Analysis</h3>
-<p>Trend Bias: <b>Waiting for candle analysis</b></p>
-<p>BOS / CHOCH: Pending</p>
-<p>MSS / CISD: Pending</p>
-<p>FVG / Order Block: Pending</p>
-<p>BSL / SSL Sweep: Pending</p>
-<p>Chop Score: Pending</p>
-</div>
 
+<div class="card">
+  <h3>SMC / ICT Analysis</h3>
+  <p>Trend Bias: <b id="trend">Waiting for analysis</b></p>
+  <p>BOS / CHOCH: <b id="structure">Waiting</b></p>
+  <p>MSS / CISD: <b id="mss">Waiting</b></p>
+  <p>FVG: <b id="fvg">Waiting</b></p>
+  <p>Order Block: <b id="ob">Waiting</b></p>
+  <p>BSL / SSL Sweep: <b id="liquidity">Waiting</b></p>
+  <p>Chop Score: <b id="chop">Waiting</b></p>
+</div>
 <div class="card">
 <h3>Risk Calculator</h3>
 <label>Capital (₹)</label>
@@ -198,6 +199,82 @@ async function loadCandles(){
 
   const candles=data.result.sort((a,b)=>a.time-b.time);
   if(!candles.length) throw new Error("No candles returned");
+
+// SMC / ICT ANALYSIS ENGINE
+const setText = (id, value) => {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+};
+
+const bars = candles
+  .map(c => ({
+    o: Number(c.open),
+    h: Number(c.high),
+    l: Number(c.low),
+    c: Number(c.close),
+    v: Number(c.volume || 0)
+  }))
+  .filter(x => [x.o,x.h,x.l,x.c].every(Number.isFinite));
+
+if (bars.length >= 20) {
+  const last = bars[bars.length - 1];
+  const prev = bars.slice(0, -1);
+  const recent = bars.slice(-30);
+
+  const highs = prev.slice(-20).map(x => x.h);
+  const lows = prev.slice(-20).map(x => x.l);
+  const swingHigh = Math.max(...highs);
+  const swingLow = Math.min(...lows);
+
+  let trend = "Sideways";
+  if (last.c > swingHigh) trend = "Bullish";
+  if (last.c < swingLow) trend = "Bearish";
+
+  let structure = "No BOS";
+  if (last.c > swingHigh) structure = "Bullish BOS";
+  if (last.c < swingLow) structure = "Bearish BOS";
+
+  const priorHigh = Math.max(...prev.slice(-10).map(x => x.h));
+  const priorLow = Math.min(...prev.slice(-10).map(x => x.l));
+
+  let liquidity = "No sweep";
+  if (last.h > priorHigh && last.c < priorHigh)
+    liquidity = "BSL Sweep";
+  if (last.l < priorLow && last.c > priorLow)
+    liquidity = "SSL Sweep";
+
+  let fvg = "No FVG";
+  const n = bars.length;
+  const a = bars[n-3];
+  const b = bars[n-2];
+  const d = bars[n-1];
+
+  if (a.h < d.l) fvg = "Bullish FVG";
+  if (a.l > d.h) fvg = "Bearish FVG";
+
+  let ob = "Not detected";
+  if (trend === "Bullish") {
+    const x = prev.slice(-5).reverse().find(x => x.c < x.o);
+    if (x) ob = "Possible Bullish OB";
+  }
+  if (trend === "Bearish") {
+    const x = prev.slice(-5).reverse().find(x => x.c > x.o);
+    if (x) ob = "Possible Bearish OB";
+  }
+
+  const movement = recent.reduce((s,x) => s + Math.abs(x.c-x.o), 0);
+  const netMove = Math.abs(last.c - recent[0].o);
+  const efficiency = movement ? netMove / movement : 0;
+  const chop = Math.round((1-efficiency)*100);
+
+  setText("trend", trend);
+  setText("structure", structure);
+  setText("mss", "Needs confirmation");
+  setText("fvg", fvg);
+  setText("ob", ob);
+  setText("liquidity", liquidity);
+  setText("chop", chop + "/100");
+}
 
   rows.innerHTML=candles.slice(-12).reverse().map(c=>`
    <tr style="border-top:1px solid #30415e">
