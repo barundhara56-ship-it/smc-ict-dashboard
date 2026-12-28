@@ -3,111 +3,148 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SMC ICT Trading Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMC ICT Live Dashboard</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:#e8edf7;font-family:Arial,sans-serif}
-header{padding:18px;background:#121a2d;border-bottom:1px solid #26334c}
-h2{margin:0;color:#55c8ff}
-small{color:#9aa9c0}
-main{padding:14px;max-width:850px;margin:auto}
-.panel{background:#141e32;border:1px solid #293956;border-radius:12px;padding:15px;margin-bottom:13px}
-select,input,button{background:#202e46;color:white;border:1px solid #40516d;border-radius:7px;padding:11px;font-size:15px}
-select{width:100%;margin:7px 0}
-button{cursor:pointer}
-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
-.tabs button{flex:1}
-.active{background:#087cae;border-color:#087cae}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.metric{background:#202d43;padding:12px;border-radius:8px}
-.value{font-size:20px;font-weight:bold;margin-top:7px}
-.muted{color:#91a2bd;font-size:13px}
-.green{color:#36d99a}.red{color:#ff727e}.yellow{color:#ffd166}
-h3{margin:0 0 12px}
-input{width:100%;margin:6px 0}
-#chart{height:190px;display:grid;place-items:center;color:#9aabc5;background:#10182a;border-radius:8px}
-footer{text-align:center;color:#8090aa;padding:15px;font-size:12px}
-@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}}
+body{margin:0;background:#091225;color:#eaf1ff;font-family:Arial}
+header{padding:20px;background:#111e35;border-bottom:1px solid #30415e}
+h2{color:#20c8ff;margin:0}
+main{padding:14px;max-width:900px;margin:auto}
+.card{background:#14223a;border:1px solid #30415e;border-radius:12px;padding:15px;margin-bottom:14px}
+select,button{padding:12px;background:#233650;color:white;border:1px solid #506581;border-radius:7px}
+select{width:100%;margin:8px 0}
+button{flex:1}
+.tabs{display:flex;gap:7px;margin-top:10px}
+.active{background:#087eae}
+.price{font-size:27px;font-weight:bold;color:#35d9a0;margin-top:8px}
+.muted{color:#9aacc7;font-size:13px}
+#tvchart{height:430px;width:100%}
+@media(max-width:500px){#tvchart{height:390px}}
 </style>
 </head>
 <body>
 <header>
 <h2>SMC / ICT Dashboard</h2>
-<small>BTCUSD & ETHUSD | Analysis Only</small>
+<div class="muted">BTCUSD & ETHUSD | Live Market View</div>
 </header>
 <main>
-<section class="panel">
+<div class="card">
 <h3>Market Selection</h3>
-<select id="symbol">
-<option>BTCUSD</option>
-<option>ETHUSD</option>
+<select id="symbol" onchange="updateDashboard()">
+<option value="BTCUSD">BTCUSD</option>
+<option value="ETHUSD">ETHUSD</option>
 </select>
-<div class="tabs" id="frames">
-<button class="active">4H</button>
-<button>1H</button>
-<button>15M</button>
-<button>5M</button>
+<div class="tabs">
+<button class="active" onclick="setTF('240',this)">4H</button>
+<button onclick="setTF('60',this)">1H</button>
+<button onclick="setTF('15',this)">15M</button>
+<button onclick="setTF('5',this)">5M</button>
 </div>
-</section>
-
-<section class="panel">
-<h3>Market Chart</h3>
-<div id="chart">Chart connection pending</div>
-<p class="muted">Live Delta Exchange data is not connected yet.</p>
-</section>
-
-<section class="panel">
-<h3>Market Structure</h3>
-<div class="grid">
-<div class="metric"><div class="muted">Trend Bias</div><div class="value yellow" id="trend">Waiting</div></div>
-<div class="metric"><div class="muted">Market Condition</div><div class="value yellow">Unverified</div></div>
-<div class="metric"><div class="muted">BOS / CHOCH</div><div class="value">—</div></div>
-<div class="metric"><div class="muted">MSS / CISD</div><div class="value">—</div></div>
-<div class="metric"><div class="muted">Liquidity Sweep</div><div class="value">—</div></div>
-<div class="metric"><div class="muted">FVG / OB</div><div class="value">—</div></div>
 </div>
-</section>
 
-<section class="panel">
-<h3>Chop Zone</h3>
-<div class="value yellow">Not calculated</div>
-<p class="muted">Requires verified candle data.</p>
-</section>
+<div class="card">
+<h3>Delta Exchange Market Price</h3>
+<div class="price" id="price">Loading...</div>
+<div class="muted" id="status">Connecting to public market data...</div>
+</div>
 
-<section class="panel">
+<div class="card">
+<h3>Live TradingView Chart</h3>
+<div id="tvchart"></div>
+<p class="muted">Chart source: TradingView | Delta India</p>
+</div>
+
+<div class="card">
+<h3>SMC / ICT Analysis</h3>
+<p>Trend Bias: <b>Waiting for candle analysis</b></p>
+<p>BOS / CHOCH: Pending</p>
+<p>MSS / CISD: Pending</p>
+<p>FVG / Order Block: Pending</p>
+<p>BSL / SSL Sweep: Pending</p>
+<p>Chop Score: Pending</p>
+</div>
+
+<div class="card">
 <h3>Risk Calculator</h3>
 <label>Capital (₹)</label>
 <input id="capital" type="number" value="25000">
-<label>Risk per trade (%)</label>
+<br><br>
+<label>Risk (%)</label>
 <input id="risk" type="number" value="0.5" step="0.1">
-<button onclick="calculate()">Calculate Risk</button>
-<div class="value green" id="riskResult">₹125 risk budget</div>
-</section>
-
-<section class="panel">
-<h3>Entry Confirmation</h3>
-<div class="value yellow">Waiting for verified 5M data</div>
-<p class="muted">No Buy/Sell signal until live data and confirmation rules are implemented.</p>
-</section>
-<footer>Educational analysis tool • No automatic order execution</footer>
+<br><br>
+<button onclick="calc()">Calculate Risk</button>
+<h3 id="result">₹125</h3>
+</div>
 </main>
+
 <script>
-function calculate(){
- const c=Number(document.getElementById('capital').value);
- const r=Number(document.getElementById('risk').value);
- const result=c*r/100;
- document.getElementById('riskResult').textContent=
- '₹'+(Number.isFinite(result)?result.toFixed(2):'0')+' risk budget';
-}
-document.querySelectorAll('#frames button').forEach(btn=>{
- btn.addEventListener('click',()=>{
- document.querySelectorAll('#frames button').forEach(b=>b.classList.remove('active'));
- btn.classList.add('active');
+let timeframe="240";
+
+function renderChart(){
+ const symbol=document.getElementById("symbol").value;
+ const tvSymbol=symbol==="BTCUSD"?"DELTAIN:BTCUSD.P":"DELTAIN:ETHUSD.P";
+ document.getElementById("tvchart").innerHTML="";
+ const script=document.createElement("script");
+ script.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+ script.async=true;
+ script.innerHTML=JSON.stringify({
+   autosize:true,
+   symbol:tvSymbol,
+   interval:timeframe,
+   timezone:"Asia/Kolkata",
+   theme:"dark",
+   style:"1",
+   locale:"en",
+   allow_symbol_change:false,
+   hide_top_toolbar:false,
+   hide_legend:false,
+   save_image:false,
+   calendar:false,
+   support_host:"https://www.tradingview.com"
  });
-});
-document.getElementById('capital').addEventListener('input',calculate);
-document.getElementById('risk').addEventListener('input',calculate);
+ document.getElementById("tvchart").appendChild(script);
+}
+
+function setTF(tf,button){
+ timeframe=tf;
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ renderChart();
+}
+
+function updateDashboard(){
+ renderChart();
+ loadPrice();
+}
+
+async function loadPrice(){
+ const symbol=document.getElementById("symbol").value;
+ const price=document.getElementById("price");
+ const status=document.getElementById("status");
+ try{
+  const response=await fetch("https://api.india.delta.exchange/v2/tickers/"+symbol);
+  if(!response.ok) throw new Error("API response "+response.status);
+  const data=await response.json();
+  const ticker=data.result;
+  if(!ticker || !ticker.close) throw new Error("Price unavailable");
+  price.textContent="$"+Number(ticker.close).toLocaleString("en-US");
+  status.textContent="Delta Exchange public ticker | Updated "+new Date().toLocaleTimeString();
+ }catch(error){
+  price.textContent="Unavailable";
+  status.textContent="Market data connection failed. Chart may still work.";
+ }
+}
+
+function calc(){
+ const c=Number(document.getElementById("capital").value);
+ const r=Number(document.getElementById("risk").value);
+ document.getElementById("result").textContent="₹"+(c*r/100).toFixed(2);
+}
+
+renderChart();
+loadPrice();
+setInterval(loadPrice,15000);
 </script>
 </body>
 </html>
