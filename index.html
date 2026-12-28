@@ -145,6 +145,90 @@ function calc(){
 renderChart();
 loadPrice();
 setInterval(loadPrice,15000);
+ 
+// DELTA EXCHANGE HISTORICAL CANDLE DATA
+const candlePanel = document.createElement("section");
+candlePanel.className = "card";
+candlePanel.innerHTML = `
+<h3>Live OHLC Candle Data</h3>
+<div id="candleStatus" class="muted">Loading candles...</div>
+<div style="overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:right">
+<thead>
+<tr>
+<th>Time</th><th>Open</th><th>High</th>
+<th>Low</th><th>Close</th><th>Volume</th>
+</tr>
+</thead>
+<tbody id="candleRows"></tbody>
+</table>
+</div>`;
+document.querySelector("main").appendChild(candlePanel);
+
+async function loadCandles(){
+ const symbol=document.getElementById("symbol").value;
+ const resolutions={
+ "240":"4h","60":"1h","15":"15m","5":"5m"
+ };
+ const resolution=resolutions[timeframe] || "4h";
+ const seconds={
+ "4h":14400,"1h":3600,"15m":900,"5m":300
+ }[resolution];
+
+ const end=Math.floor(Date.now()/1000);
+ const start=end-(seconds*100);
+
+ const status=document.getElementById("candleStatus");
+ const rows=document.getElementById("candleRows");
+
+ status.textContent="Fetching "+symbol+" "+resolution+" candles...";
+ try{
+  const url="https://api.india.delta.exchange/v2/history/candles"
+   +"?resolution="+resolution
+   +"&symbol="+symbol
+   +"&start="+start
+   +"&end="+end;
+
+  const response=await fetch(url);
+  if(!response.ok) throw new Error("HTTP "+response.status);
+
+  const data=await response.json();
+  if(!data.success || !Array.isArray(data.result))
+   throw new Error("Invalid candle response");
+
+  const candles=data.result.sort((a,b)=>a.time-b.time);
+  if(!candles.length) throw new Error("No candles returned");
+
+  rows.innerHTML=candles.slice(-12).reverse().map(c=>`
+   <tr style="border-top:1px solid #30415e">
+    <td>${new Date(c.time*1000).toLocaleTimeString()}</td>
+    <td>${Number(c.open).toFixed(2)}</td>
+    <td>${Number(c.high).toFixed(2)}</td>
+    <td>${Number(c.low).toFixed(2)}</td>
+    <td style="color:${c.close>=c.open?'#35d9a0':'#ff727e'}">
+      ${Number(c.close).toFixed(2)}
+    </td>
+    <td>${Number(c.volume).toFixed(2)}</td>
+   </tr>`).join("");
+
+  status.textContent=
+   symbol+" | "+resolution+" | "+candles.length+
+   " candles received | Updated "+new Date().toLocaleTimeString();
+
+ }catch(error){
+  rows.innerHTML="";
+  status.textContent="Candle data unavailable: "+error.message;
+ }
+}
+
+document.getElementById("symbol").addEventListener("change",loadCandles);
+document.querySelectorAll(".tabs button").forEach(button=>{
+ button.addEventListener("click",loadCandles);
+});
+
+loadCandles();
+setInterval(loadCandles,60000);
+
 </script>
 </body>
 </html>
