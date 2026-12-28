@@ -91,7 +91,7 @@ function fmt(n){return Number.isFinite(n)?n.toLocaleString('en-IN',{maximumFract
 function set(id,v){$(id).textContent=v}
 function symbol(){return $('symbol').value}
 function timeframe(){return $('tf').value}
-function resolution(tf){return {'5m':'5','15m':'15','1h':'60','4h':'240'}[tf]}
+function resolution(tf){return {'5m':'5m','15m':'15m','1h':'1h','4h':'4h'}[tf]}
 function tvSymbol(){return symbol()==='BTCUSD'?'BTCUSD':'ETHUSD'}
 function renderTV(){
  const s=symbol()==='BTCUSD'?'BTCUSD':'ETHUSD';
@@ -101,9 +101,10 @@ async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok
 async function load(){
  set('connection','Connecting to Delta public market data…');
  try{
-  const t=await getJSON(endpoints+'/v2/tickers?symbol='+encodeURIComponent(symbol()));
-  const tick=t.result;
-  if(!tick)throw Error('Ticker response missing');
+  const t=await getJSON(endpoints+'/v2/tickers/'+encodeURIComponent(symbol()));
+const tick=Array.isArray(t.result)?t.result.find(x=>x.symbol===symbol()):t.result;
+if(!tick)throw Error('Ticker not found for '+symbol());
+  
   currentPrice=Number(tick.close);
   if(!Number.isFinite(currentPrice))throw Error('Price unavailable');
   set('price','$'+fmt(currentPrice));set('updated','Delta public ticker · Updated '+new Date().toLocaleTimeString());
