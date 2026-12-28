@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMC ICT Trading Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#e8edf7;font-family:Arial,sans-serif}
+header{padding:18px;background:#121a2d;border-bottom:1px solid #26334c}
+h2{margin:0;color:#55c8ff}
+small{color:#9aa9c0}
+main{padding:14px;max-width:850px;margin:auto}
+.panel{background:#141e32;border:1px solid #293956;border-radius:12px;padding:15px;margin-bottom:13px}
+select,input,button{background:#202e46;color:white;border:1px solid #40516d;border-radius:7px;padding:11px;font-size:15px}
+select{width:100%;margin:7px 0}
+button{cursor:pointer}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.tabs button{flex:1}
+.active{background:#087cae;border-color:#087cae}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#202d43;padding:12px;border-radius:8px}
+.value{font-size:20px;font-weight:bold;margin-top:7px}
+.muted{color:#91a2bd;font-size:13px}
+.green{color:#36d99a}.red{color:#ff727e}.yellow{color:#ffd166}
+h3{margin:0 0 12px}
+input{width:100%;margin:6px 0}
+#chart{height:190px;display:grid;place-items:center;color:#9aabc5;background:#10182a;border-radius:8px}
+footer{text-align:center;color:#8090aa;padding:15px;font-size:12px}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+<h2>SMC / ICT Dashboard</h2>
+<small>BTCUSD & ETHUSD | Analysis Only</small>
+</header>
+<main>
+<section class="panel">
+<h3>Market Selection</h3>
+<select id="symbol">
+<option>BTCUSD</option>
+<option>ETHUSD</option>
+</select>
+<div class="tabs" id="frames">
+<button class="active">4H</button>
+<button>1H</button>
+<button>15M</button>
+<button>5M</button>
+</div>
+</section>
+
+<section class="panel">
+<h3>Market Chart</h3>
+<div id="chart">Chart connection pending</div>
+<p class="muted">Live Delta Exchange data is not connected yet.</p>
+</section>
+
+<section class="panel">
+<h3>Market Structure</h3>
+<div class="grid">
+<div class="metric"><div class="muted">Trend Bias</div><div class="value yellow" id="trend">Waiting</div></div>
+<div class="metric"><div class="muted">Market Condition</div><div class="value yellow">Unverified</div></div>
+<div class="metric"><div class="muted">BOS / CHOCH</div><div class="value">—</div></div>
+<div class="metric"><div class="muted">MSS / CISD</div><div class="value">—</div></div>
+<div class="metric"><div class="muted">Liquidity Sweep</div><div class="value">—</div></div>
+<div class="metric"><div class="muted">FVG / OB</div><div class="value">—</div></div>
+</div>
+</section>
+
+<section class="panel">
+<h3>Chop Zone</h3>
+<div class="value yellow">Not calculated</div>
+<p class="muted">Requires verified candle data.</p>
+</section>
+
+<section class="panel">
+<h3>Risk Calculator</h3>
+<label>Capital (₹)</label>
+<input id="capital" type="number" value="25000">
+<label>Risk per trade (%)</label>
+<input id="risk" type="number" value="0.5" step="0.1">
+<button onclick="calculate()">Calculate Risk</button>
+<div class="value green" id="riskResult">₹125 risk budget</div>
+</section>
+
+<section class="panel">
+<h3>Entry Confirmation</h3>
+<div class="value yellow">Waiting for verified 5M data</div>
+<p class="muted">No Buy/Sell signal until live data and confirmation rules are implemented.</p>
+</section>
+<footer>Educational analysis tool • No automatic order execution</footer>
+</main>
+<script>
+function calculate(){
+ const c=Number(document.getElementById('capital').value);
+ const r=Number(document.getElementById('risk').value);
+ const result=c*r/100;
+ document.getElementById('riskResult').textContent=
+ '₹'+(Number.isFinite(result)?result.toFixed(2):'0')+' risk budget';
+}
+document.querySelectorAll('#frames button').forEach(btn=>{
+ btn.addEventListener('click',()=>{
+ document.querySelectorAll('#frames button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+ });
+});
+document.getElementById('capital').addEventListener('input',calculate);
+document.getElementById('risk').addEventListener('input',calculate);
+</script>
+</body>
+</html>
