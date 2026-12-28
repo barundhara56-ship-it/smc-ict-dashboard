@@ -1,311 +1,168 @@
-
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="bn">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SMC ICT Live Dashboard</title>
+<title>SMC / ICT Trade Planner</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#091225;color:#eaf1ff;font-family:Arial}
-header{padding:20px;background:#111e35;border-bottom:1px solid #30415e}
-h2{color:#20c8ff;margin:0}
-main{padding:14px;max-width:900px;margin:auto}
-.card{background:#14223a;border:1px solid #30415e;border-radius:12px;padding:15px;margin-bottom:14px}
-select,button{padding:12px;background:#233650;color:white;border:1px solid #506581;border-radius:7px}
-select{width:100%;margin:8px 0}
-button{flex:1}
-.tabs{display:flex;gap:7px;margin-top:10px}
-.active{background:#087eae}
-.price{font-size:27px;font-weight:bold;color:#35d9a0;margin-top:8px}
-.muted{color:#9aacc7;font-size:13px}
-#tvchart{height:430px;width:100%}
-@media(max-width:500px){#tvchart{height:390px}}
+:root{--bg:#071426;--panel:#102743;--panel2:#183653;--line:#34536f;--txt:#eaf3ff;--muted:#a8bdd2;--cyan:#18c7f4;--green:#00d5a2;--red:#ff5b75;--amber:#ffc45b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px;background:#0d1d35;border-bottom:1px solid var(--line)}h1{margin:0;color:var(--cyan);font-size:26px}header p{margin:5px 0 0;color:var(--muted)}
+main{max-width:980px;margin:auto;padding:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin:14px 0}
+h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:0 0 8px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;color:var(--muted);font-size:14px;margin-bottom:6px}
+input,select,button{width:100%;border:1px solid #496985;border-radius:10px;background:var(--panel2);color:var(--txt);padding:13px;font-size:16px}
+button{background:#0789bd;border:0;font-weight:700;margin-top:12px}button.secondary{background:#24445f}
+.price{font-size:32px;font-weight:800;color:var(--green)}.muted{color:var(--muted)}.status{font-weight:800;font-size:18px}
+.pill{display:inline-block;padding:5px 10px;border-radius:20px;background:#263f59;color:var(--muted);font-size:13px}
+.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:#173451;padding:12px;border-radius:12px;min-width:0}.metric strong{display:block;margin-top:5px;font-size:18px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 5px;border-bottom:1px solid #34536f;text-align:left}
+.note{font-size:13px;color:var(--muted);line-height:1.5}.setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.setup .metric strong{font-size:20px}
+iframe{width:100%;height:390px;border:0;border-radius:10px}
+@media(max-width:560px){.grid,.metrics,.setup{grid-template-columns:1fr 1fr}header{padding:18px 14px}h1{font-size:23px}main{padding:9px}.card{padding:14px}}
 </style>
 </head>
 <body>
-<header>
-<h2>SMC / ICT Dashboard</h2>
-<div class="muted">BTCUSD & ETHUSD | Live Market View</div>
-</header>
+<header><h1>SMC / ICT Dashboard</h1><p>BTCUSD &amp; ETHUSD · Market analysis and trade planning · Analysis only</p></header>
 <main>
-<div class="card">
-<h3>Market Selection</h3>
-<select id="symbol" onchange="updateDashboard()">
-<option value="BTCUSD">BTCUSD</option>
-<option value="ETHUSD">ETHUSD</option>
-</select>
-<div class="tabs">
-<button class="active" onclick="setTF('240',this)">4H</button>
-<button onclick="setTF('60',this)">1H</button>
-<button onclick="setTF('15',this)">15M</button>
-<button onclick="setTF('5',this)">5M</button>
+<section class="card">
+<h2>Market Settings</h2>
+<div class="grid">
+<div class="field"><label>Market</label><select id="symbol"><option>BTCUSD</option><option>ETHUSD</option></select></div>
+<div class="field"><label>Capital (₹)</label><input id="capital" type="number" min="1" value="25000"></div>
+<div class="field"><label>Risk per trade (%)</label><input id="riskPct" type="number" min="0.1" max="2" step="0.1" value="0.5"></div>
+<div class="field"><label>Chart timeframe</label><select id="tf"><option value="5m">5M</option><option value="15m">15M</option><option value="1h">1H</option><option value="4h">4H</option></select></div>
 </div>
+<button id="refresh">Refresh market data &amp; analysis</button>
+<p class="muted" id="connection">Waiting to connect…</p>
+</section>
+<section class="card"><h2>Delta Exchange Market Price</h2><div class="price" id="price">—</div><div class="muted" id="updated">No market data yet</div></section>
+<section class="card"><h2>SMC / ICT Market Context</h2>
+<div class="metrics">
+<div class="metric"><span class="muted">Directional bias</span><strong id="bias">—</strong></div>
+<div class="metric"><span class="muted">Structure</span><strong id="structure">—</strong></div>
+<div class="metric"><span class="muted">Liquidity sweep</span><strong id="sweep">—</strong></div>
+<div class="metric"><span class="muted">FVG proxy</span><strong id="fvg">—</strong></div>
+<div class="metric"><span class="muted">Recent range high</span><strong id="rangeHigh">—</strong></div>
+<div class="metric"><span class="muted">Recent range low</span><strong id="rangeLow">—</strong></div>
+<div class="metric"><span class="muted">Chop estimate</span><strong id="chop">—</strong></div>
+<div class="metric"><span class="muted">Data candles</span><strong id="count">—</strong></div>
 </div>
-
-<div class="card">
-<h3>Delta Exchange Market Price</h3>
-<div class="price" id="price">Loading...</div>
-<div class="muted" id="status">Connecting to public market data...</div>
+<p class="note">এখানকার structure, sweep, FVG ও chop হলো OHLC-ভিত্তিক সরল screening estimate; institutional SMC/ICT confirmation নয়।</p>
+</section>
+<section class="card"><h2>Trade Setup Planner</h2>
+<div class="status warn" id="decision">WAIT — data/confirmation pending</div>
+<p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
+<div class="setup">
+<div class="metric"><span class="muted">Entry zone</span><strong id="entry">—</strong></div>
+<div class="metric"><span class="muted">Stop loss</span><strong id="sl">—</strong></div>
+<div class="metric"><span class="muted">Target 1 · 1:2</span><strong id="tp1">—</strong></div>
+<div class="metric"><span class="muted">Target 2 · 1:3</span><strong id="tp2">—</strong></div>
+<div class="metric"><span class="muted">Risk budget</span><strong id="riskMoney">₹125</strong></div>
+<div class="metric"><span class="muted">Position size (asset units)</span><strong id="qty">—</strong></div>
 </div>
-
-<div class="card">
-<h3>Live TradingView Chart</h3>
-<div id="tvchart"></div>
-<p class="muted">Chart source: TradingView | Delta India</p>
+<p class="note">Entry/SL/Target কেবল তখনই প্রস্তাব করা হবে যখন সরল screening rules-এ দিক ও structure মেলে। এটি অর্ডার পাঠায় না। Contract multiplier, leverage, fees, funding ও slippage আলাদা করে যাচাই করতে হবে।</p>
+</section>
+<section class="card"><h2>Manual Trade Calculator</h2>
+<div class="grid">
+<div class="field"><label>Entry price</label><input id="manualEntry" type="number" placeholder="Entry"></div>
+<div class="field"><label>Stop loss price</label><input id="manualSL" type="number" placeholder="Stop loss"></div>
 </div>
-
-
-<div class="card">
-  <h3>SMC / ICT Analysis</h3>
-  <p>Trend Bias: <b id="trend">Waiting for analysis</b></p>
-  <p>BOS / CHOCH: <b id="structure">Waiting</b></p>
-  <p>MSS / CISD: <b id="mss">Waiting</b></p>
-  <p>FVG: <b id="fvg">Waiting</b></p>
-  <p>Order Block: <b id="ob">Waiting</b></p>
-  <p>BSL / SSL Sweep: <b id="liquidity">Waiting</b></p>
-  <p>Chop Score: <b id="chop">Waiting</b></p>
+<button class="secondary" id="calcManual">Calculate manual risk &amp; targets</button>
+<div class="metrics" style="margin-top:12px">
+<div class="metric"><span class="muted">Risk amount</span><strong id="manualRisk">—</strong></div>
+<div class="metric"><span class="muted">1:2 target</span><strong id="manualTP2">—</strong></div>
+<div class="metric"><span class="muted">1:3 target</span><strong id="manualTP3">—</strong></div>
+<div class="metric"><span class="muted">Approx. units</span><strong id="manualQty">—</strong></div>
 </div>
-<div class="card">
-<h3>Risk Calculator</h3>
-<label>Capital (₹)</label>
-<input id="capital" type="number" value="25000">
-<br><br>
-<label>Risk (%)</label>
-<input id="risk" type="number" value="0.5" step="0.1">
-<br><br>
-<button onclick="calc()">Calculate Risk</button>
-<h3 id="result">₹125</h3>
-</div>
+</section>
+<section class="card"><h2>Live TradingView Chart</h2><div id="tv"></div><p class="note">Chart is provided by TradingView. Market price and analysis data are requested from Delta Exchange public endpoints.</p></section>
+<section class="card"><h2>Recent OHLC Candles</h2><div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="candles"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section>
+<footer class="note">Educational analysis tool only. Not financial advice. Never treat an automatically generated level as a guaranteed signal. No order execution or exchange account connection.</footer>
 </main>
-
 <script>
-let timeframe="240";
-
-function renderChart(){
- const symbol=document.getElementById("symbol").value;
- const tvSymbol=symbol==="BTCUSD"?"DELTAIN:BTCUSD.P":"DELTAIN:ETHUSD.P";
- document.getElementById("tvchart").innerHTML="";
- const script=document.createElement("script");
- script.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
- script.async=true;
- script.innerHTML=JSON.stringify({
-   autosize:true,
-   symbol:tvSymbol,
-   interval:timeframe,
-   timezone:"Asia/Kolkata",
-   theme:"dark",
-   style:"1",
-   locale:"en",
-   allow_symbol_change:false,
-   hide_top_toolbar:false,
-   hide_legend:false,
-   save_image:false,
-   calendar:false,
-   support_host:"https://www.tradingview.com"
- });
- document.getElementById("tvchart").appendChild(script);
+const $=id=>document.getElementById(id);
+let currentPrice=null, lastCandles=[];
+const endpoints='https://api.india.delta.exchange';
+function fmt(n){return Number.isFinite(n)?n.toLocaleString('en-IN',{maximumFractionDigits:2}):'—'}
+function set(id,v){$(id).textContent=v}
+function symbol(){return $('symbol').value}
+function timeframe(){return $('tf').value}
+function resolution(tf){return {'5m':'5','15m':'15','1h':'60','4h':'240'}[tf]}
+function tvSymbol(){return symbol()==='BTCUSD'?'BTCUSD':'ETHUSD'}
+function renderTV(){
+ const s=symbol()==='BTCUSD'?'BTCUSD':'ETHUSD';
+ $('tv').innerHTML='<iframe title="TradingView chart" src="https://s.tradingview.com/widgetembed/?symbol=DELTA%3A'+s+'&interval='+({'5m':'5','15m':'15','1h':'60','4h':'240'}[timeframe()])+'&hidesidetoolbar=1&symboledit=1&saveimage=0&toolbarbg=%230d1d35&theme=dark&style=1&timezone=Asia%2FKolkata&withdateranges=1&hideideas=1"></iframe>';
 }
-
-function setTF(tf,button){
- timeframe=tf;
- document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
- button.classList.add("active");
- renderChart();
-}
-
-function updateDashboard(){
- renderChart();
- loadPrice();
-}
-
-async function loadPrice(){
- const symbol=document.getElementById("symbol").value;
- const price=document.getElementById("price");
- const status=document.getElementById("status");
+async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function load(){
+ set('connection','Connecting to Delta public market data…');
  try{
-  const response=await fetch("https://api.india.delta.exchange/v2/tickers/"+symbol);
-  if(!response.ok) throw new Error("API response "+response.status);
-  const data=await response.json();
-  const ticker=data.result;
-  if(!ticker || !ticker.close) throw new Error("Price unavailable");
-  price.textContent="$"+Number(ticker.close).toLocaleString("en-US");
-  status.textContent="Delta Exchange public ticker | Updated "+new Date().toLocaleTimeString();
- }catch(error){
-  price.textContent="Unavailable";
-  status.textContent="Market data connection failed. Chart may still work.";
+  const t=await getJSON(endpoints+'/v2/tickers?symbol='+encodeURIComponent(symbol()));
+  const tick=t.result;
+  if(!tick)throw Error('Ticker response missing');
+  currentPrice=Number(tick.close);
+  if(!Number.isFinite(currentPrice))throw Error('Price unavailable');
+  set('price','$'+fmt(currentPrice));set('updated','Delta public ticker · Updated '+new Date().toLocaleTimeString());
+  const end=Math.floor(Date.now()/1000), secs={'5m':300,'15m':900,'1h':3600,'4h':14400}[timeframe()];
+  const url=endpoints+'/v2/history/candles?resolution='+resolution(timeframe())+'&symbol='+encodeURIComponent(symbol())+'&start='+(end-secs*120)+'&end='+end;
+  const c=await getJSON(url);
+  if(!c.success||!Array.isArray(c.result)||!c.result.length)throw Error('Candle history unavailable');
+  lastCandles=c.result.slice().sort((a,b)=>a.time-b.time);
+  analyse(lastCandles);
+  drawCandles(lastCandles);
+  set('connection','Connected · refreshed '+new Date().toLocaleTimeString());
+ }catch(e){set('connection','Data unavailable: '+e.message+' · Please retry');set('decision','WAIT — no reliable data');set('reason','লাইভ ডেটা পাওয়া যাচ্ছে না। ডেটা ছাড়া কোনো ট্রেড সেটআপ নয়।');}
+}
+function drawCandles(cs){
+ $('candles').innerHTML=cs.slice(-12).reverse().map(c=>'<tr><td>'+new Date(c.time*1000).toLocaleTimeString()+'</td><td>'+fmt(+c.open)+'</td><td>'+fmt(+c.high)+'</td><td>'+fmt(+c.low)+'</td><td>'+fmt(+c.close)+'</td><td>'+fmt(+c.volume)+'</td></tr>').join('');
+ set('count',String(cs.length));
+}
+function analyse(cs){
+ const b=cs.filter(c=>[c.open,c.high,c.low,c.close].every(x=>Number.isFinite(+x)));
+ if(b.length<30)throw Error('Not enough candles');
+ const last=b[b.length-1], prev=b.slice(-21,-1), highs=prev.map(x=>+x.high), lows=prev.map(x=>+x.low);
+ const hi=Math.max(...highs),lo=Math.min(...lows), close=+last.close;
+ const recent=b.slice(-20), up=recent.filter(x=>+x.close>+x.open).length;
+ const avgRange=recent.reduce((s,x)=>s+(+x.high-+x.low),0)/recent.length;
+ const net=Math.abs(+recent[recent.length-1].close-+recent[0].open);
+ const chop=Math.max(0,Math.min(100,Math.round(100-(net/(avgRange*20||1))*100)));
+ const bullFvg=b.length>3&&(+b[b.length-1].low>+b[b.length-3].high);
+ const bearFvg=b.length>3&&(+b[b.length-1].high<+b[b.length-3].low);
+ const bullSweep=+last.low<lo&&close>lo, bearSweep=+last.high>hi&&close<hi;
+ const bias=close>hi?'Bullish breakout':close<lo?'Bearish breakdown':up>=13?'Bullish pressure':up<=7?'Bearish pressure':'Sideways';
+ const structure=close>hi?'Range high break':close<lo?'Range low break':'No confirmed range break';
+ const sweep=bullSweep?'SSL sweep proxy':bearSweep?'BSL sweep proxy':'No sweep detected';
+ const fvg=bullFvg?'Bullish 3-candle gap proxy':bearFvg?'Bearish 3-candle gap proxy':'No gap detected';
+ set('bias',bias);set('structure',structure);set('sweep',sweep);set('fvg',fvg);set('rangeHigh',fmt(hi));set('rangeLow',fmt(lo));set('chop',chop+'/100');
+ const direction=(bullSweep&&bullFvg&&close>+last.open)?'LONG':(bearSweep&&bearFvg&&close<+last.open)?'SHORT':'WAIT';
+ if(direction==='WAIT'||chop>60){
+  set('decision','WAIT — no trade');$('decision').className='status warn';
+  set('reason',chop>60?'Chop estimate is high; wait for cleaner structure.':'Liquidity sweep + gap + candle direction are not aligned. No entry.');
+  ['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));return;
  }
+ const entry=close, sl=direction==='LONG'?Math.min(+last.low,lo):Math.max(+last.high,hi), risk=Math.abs(entry-sl);
+ if(!risk||!Number.isFinite(risk)){set('decision','WAIT — invalid stop distance');return}
+ const tp1=entry+(direction==='LONG'?1:-1)*risk*2,tp2=entry+(direction==='LONG'?1:-1)*risk*3;
+ const riskMoney=Number($('capital').value)*Number($('riskPct').value)/100,qty=riskMoney/risk;
+ set('decision','POTENTIAL '+direction+' — verify manually');$('decision').className='status warn';
+ set('reason','Screening condition matched only. Check 4H/1H bias, 15M structure and 5M candle close before considering entry.');
+ set('entry',fmt(entry));set('sl',fmt(sl));set('tp1',fmt(tp1));set('tp2',fmt(tp2));set('qty',fmt(qty));set('riskMoney','₹'+fmt(riskMoney));
 }
-
-function calc(){
- const c=Number(document.getElementById("capital").value);
- const r=Number(document.getElementById("risk").value);
- document.getElementById("result").textContent="₹"+(c*r/100).toFixed(2);
-}
-
-renderChart();
-loadPrice();
-setInterval(loadPrice,15000);
- 
-// DELTA EXCHANGE HISTORICAL CANDLE DATA
-const candlePanel = document.createElement("section");
-candlePanel.className = "card";
-candlePanel.innerHTML = `
-<h3>Live OHLC Candle Data</h3>
-<div id="candleStatus" class="muted">Loading candles...</div>
-<div style="overflow-x:auto">
-<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:right">
-<thead>
-<tr>
-<th>Time</th><th>Open</th><th>High</th>
-<th>Low</th><th>Close</th><th>Volume</th>
-</tr>
-</thead>
-<tbody id="candleRows"></tbody>
-</table>
-</div>`;
-document.querySelector("main").appendChild(candlePanel);
-
-async function loadCandles(){
- const symbol=document.getElementById("symbol").value;
- const resolutions={
- "240":"4h","60":"1h","15":"15m","5":"5m"
- };
- const resolution=resolutions[timeframe] || "4h";
- const seconds={
- "4h":14400,"1h":3600,"15m":900,"5m":300
- }[resolution];
-
- const end=Math.floor(Date.now()/1000);
- const start=end-(seconds*100);
-
- const status=document.getElementById("candleStatus");
- const rows=document.getElementById("candleRows");
-
- status.textContent="Fetching "+symbol+" "+resolution+" candles...";
- try{
-  const url="https://api.india.delta.exchange/v2/history/candles"
-   +"?resolution="+resolution
-   +"&symbol="+symbol
-   +"&start="+start
-   +"&end="+end;
-
-  const response=await fetch(url);
-  if(!response.ok) throw new Error("HTTP "+response.status);
-
-  const data=await response.json();
-  if(!data.success || !Array.isArray(data.result))
-   throw new Error("Invalid candle response");
-
-  const candles=data.result.sort((a,b)=>a.time-b.time);
-  if(!candles.length) throw new Error("No candles returned");
-
-// SMC / ICT ANALYSIS ENGINE
-const setText = (id, value) => {
-  const el = document.getElementById(id);
-  if (el) el.textContent = value;
-};
-
-const bars = candles
-  .map(c => ({
-    o: Number(c.open),
-    h: Number(c.high),
-    l: Number(c.low),
-    c: Number(c.close),
-    v: Number(c.volume || 0)
-  }))
-  .filter(x => [x.o,x.h,x.l,x.c].every(Number.isFinite));
-
-if (bars.length >= 20) {
-  const last = bars[bars.length - 1];
-  const prev = bars.slice(0, -1);
-  const recent = bars.slice(-30);
-
-  const highs = prev.slice(-20).map(x => x.h);
-  const lows = prev.slice(-20).map(x => x.l);
-  const swingHigh = Math.max(...highs);
-  const swingLow = Math.min(...lows);
-
-  let trend = "Sideways";
-  if (last.c > swingHigh) trend = "Bullish";
-  if (last.c < swingLow) trend = "Bearish";
-
-  let structure = "No BOS";
-  if (last.c > swingHigh) structure = "Bullish BOS";
-  if (last.c < swingLow) structure = "Bearish BOS";
-
-  const priorHigh = Math.max(...prev.slice(-10).map(x => x.h));
-  const priorLow = Math.min(...prev.slice(-10).map(x => x.l));
-
-  let liquidity = "No sweep";
-  if (last.h > priorHigh && last.c < priorHigh)
-    liquidity = "BSL Sweep";
-  if (last.l < priorLow && last.c > priorLow)
-    liquidity = "SSL Sweep";
-
-  let fvg = "No FVG";
-  const n = bars.length;
-  const a = bars[n-3];
-  const b = bars[n-2];
-  const d = bars[n-1];
-
-  if (a.h < d.l) fvg = "Bullish FVG";
-  if (a.l > d.h) fvg = "Bearish FVG";
-
-  let ob = "Not detected";
-  if (trend === "Bullish") {
-    const x = prev.slice(-5).reverse().find(x => x.c < x.o);
-    if (x) ob = "Possible Bullish OB";
-  }
-  if (trend === "Bearish") {
-    const x = prev.slice(-5).reverse().find(x => x.c > x.o);
-    if (x) ob = "Possible Bearish OB";
-  }
-
-  const movement = recent.reduce((s,x) => s + Math.abs(x.c-x.o), 0);
-  const netMove = Math.abs(last.c - recent[0].o);
-  const efficiency = movement ? netMove / movement : 0;
-  const chop = Math.round((1-efficiency)*100);
-
-  setText("trend", trend);
-  setText("structure", structure);
-  setText("mss", "Needs confirmation");
-  setText("fvg", fvg);
-  setText("ob", ob);
-  setText("liquidity", liquidity);
-  setText("chop", chop + "/100");
-}
-
-  rows.innerHTML=candles.slice(-12).reverse().map(c=>`
-   <tr style="border-top:1px solid #30415e">
-    <td>${new Date(c.time*1000).toLocaleTimeString()}</td>
-    <td>${Number(c.open).toFixed(2)}</td>
-    <td>${Number(c.high).toFixed(2)}</td>
-    <td>${Number(c.low).toFixed(2)}</td>
-    <td style="color:${c.close>=c.open?'#35d9a0':'#ff727e'}">
-      ${Number(c.close).toFixed(2)}
-    </td>
-    <td>${Number(c.volume).toFixed(2)}</td>
-   </tr>`).join("");
-
-  status.textContent=
-   symbol+" | "+resolution+" | "+candles.length+
-   " candles received | Updated "+new Date().toLocaleTimeString();
-
- }catch(error){
-  rows.innerHTML="";
-  status.textContent="Candle data unavailable: "+error.message;
- }
-}
-
-document.getElementById("symbol").addEventListener("change",loadCandles);
-document.querySelectorAll(".tabs button").forEach(button=>{
- button.addEventListener("click",loadCandles);
+function updateRisk(){const r=Number($('capital').value)*Number($('riskPct').value)/100;set('riskMoney','₹'+fmt(r))}
+$('refresh').addEventListener('click',()=>{renderTV();load()});
+$('symbol').addEventListener('change',()=>{renderTV();load()});
+$('tf').addEventListener('change',()=>{renderTV();load()});
+$('capital').addEventListener('input',updateRisk);$('riskPct').addEventListener('input',updateRisk);
+$('calcManual').addEventListener('click',()=>{
+ const e=Number($('manualEntry').value),s=Number($('manualSL').value),cap=Number($('capital').value),riskPct=Number($('riskPct').value);
+ if(!(e>0&&s>0&&e!==s&&cap>0&&riskPct>0)){alert('Please enter valid Entry, Stop Loss, Capital and Risk.');return}
+ const d=Math.abs(e-s),r=cap*riskPct/100,dir=e>s?'LONG':'SHORT';
+ set('manualRisk','₹'+fmt(r));set('manualTP2',fmt(e+(dir==='LONG'?1:-1)*d*2));set('manualTP3',fmt(e+(dir==='LONG'?1:-1)*d*3));set('manualQty',fmt(r/d));
 });
-
-loadCandles();
-setInterval(loadCandles,60000);
-
+renderTV();load();setInterval(load,60000);
 </script>
-</body>
-</html>
+</body></html>
