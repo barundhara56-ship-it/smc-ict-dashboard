@@ -76,6 +76,19 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <p class="note">OB, CISD, BOS/CHOCH ও liquidity এখানে নিয়মভিত্তিক OHLC candidate screening। প্রকৃত ICT confirmation নয়। 5M ও 15M দুটোতেই aligned confirmation না থাকলে Entry হবে না।</p>
 </section>
 
+
+<section class="card"><h2>Multi-Timeframe Confirmation · Phase 2</h2>
+<div class="grid">
+<div class="metric"><span class="muted">4H Higher-Timeframe Bias</span><strong id="bias4h">—</strong><span class="note" id="bias4hn">—</span></div>
+<div class="metric"><span class="muted">1H Structure</span><strong id="struct1h">—</strong><span class="note" id="struct1hn">—</span></div>
+<div class="metric"><span class="muted">15M Setup Validation</span><strong id="setup15">—</strong><span class="note" id="setup15n">—</span></div>
+<div class="metric"><span class="muted">5M Entry Trigger</span><strong id="trigger5">—</strong><span class="note" id="trigger5n">—</span></div>
+<div class="metric"><span class="muted">Bullish Checklist</span><strong id="bullscore">0 / 6</strong></div>
+<div class="metric"><span class="muted">Bearish Checklist</span><strong id="bearscore">0 / 6</strong></div>
+</div>
+<p class="note">এই Checklist-টি নিয়মভিত্তিক multi-timeframe screening। এটি backtested signal নয়। সব শর্ত না মিললে WAIT থাকবে।</p>
+</section>
+
 <section class="card"><h2>Trade Setup Planner</h2>
 <div class="status warn" id="decision">WAIT — data/confirmation pending</div>
 <p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
@@ -194,6 +207,65 @@ function analyseSignals(cs){
  return sweep+' · '+gap;
 }
 
+
+function pivots(cs){
+ const d=cs.slice(-90), highs=[],lows=[];
+ for(let i=2;i<d.length-2;i++){
+  if(+d[i].high>=+d[i-1].high&&+d[i].high>=+d[i-2].high&&+d[i].high>+d[i+1].high&&+d[i].high>+d[i+2].high)highs.push(+d[i].high);
+  if(+d[i].low<=+d[i-1].low&&+d[i].low<=+d[i-2].low&&+d[i].low<+d[i+1].low&&+d[i].low<+d[i+2].low)lows.push(+d[i].low);
+ }
+ return {highs,lows};
+}
+function htfBias(cs){
+ const p=pivots(cs),c=+cs[cs.length-1].close;
+ if(p.highs.length<2||p.lows.length<2)return {dir:'Neutral',detail:'Not enough confirmed swing points'};
+ const hh=p.highs[p.highs.length-1]>p.highs[p.highs.length-2],hl=p.lows[p.lows.length-1]>p.lows[p.lows.length-2];
+ const lh=p.highs[p.highs.length-1]<p.highs[p.highs.length-2],ll=p.lows[p.lows.length-1]<p.lows[p.lows.length-2];
+ if(hh&&hl)return {dir:'Bullish',detail:'Higher High + Higher Low · close '+fmt(c)};
+ if(lh&&ll)return {dir:'Bearish',detail:'Lower High + Lower Low · close '+fmt(c)};
+ return {dir:'Neutral',detail:'Mixed swing structure · no directional bias'};
+}
+function breakState(cs){
+ const p=pivots(cs),c=+cs[cs.length-1].close;
+ if(!p.highs.length||!p.lows.length)return {dir:'Neutral',label:'Insufficient swing data'};
+ const up=c>p.highs[p.highs.length-1],dn=c<p.lows[p.lows.length-1];
+ return {dir:up?'Bullish':dn?'Bearish':'Neutral',label:up?'Bullish BOS candidate':dn?'Bearish BOS candidate':'No confirmed swing break'};
+}
+function lastImpulse(cs){
+ const d=cs.slice(-12),last=d[d.length-1],prev=d.slice(0,-1);
+ const avg=prev.reduce((a,c)=>a+(+c.high-+c.low),0)/(prev.length||1),range=+last.high-+last.low;
+ return {bull:+last.close>+last.open&&range>avg*1.4,bear:+last.close<+last.open&&range>avg*1.4,range,avg};
+}
+function multiTF(h4,h1,m15,m5){
+ const b4=htfBias(h4),s1=breakState(h1),s15=breakState(m15),s5=breakState(m5),i15=lastImpulse(m15),i5=lastImpulse(m5);
+ const o15=obInfo(m15),o5=obInfo(m5),c15=cisdInfo(m15),c5=cisdInfo(m5);
+ const bull=[
+  b4.dir==='Bullish',s1.dir==='Bullish',s15.dir==='Bullish',
+  i15.bull||o15.label.includes('Bullish'),c15.label.includes('Bullish'),
+  (s5.dir==='Bullish'||i5.bull)&&c5.label.includes('Bullish')
+ ];
+ const bear=[
+  b4.dir==='Bearish',s1.dir==='Bearish',s15.dir==='Bearish',
+  i15.bear||o15.label.includes('Bearish'),c15.label.includes('Bearish'),
+  (s5.dir==='Bearish'||i5.bear)&&c5.label.includes('Bearish')
+ ];
+ set('bias4h',b4.dir);set('bias4hn',b4.detail);
+ set('struct1h',s1.label);set('struct1hn','1H swing-break screening');
+ set('setup15',s15.label);set('setup15n',i15.bull?'Bullish displacement candidate':i15.bear?'Bearish displacement candidate':'No strong displacement');
+ set('trigger5',s5.label);set('trigger5n',i5.bull?'Bullish impulse candidate':i5.bear?'Bearish impulse candidate':'No 5M impulse');
+ set('bullscore',bull.filter(Boolean).length+' / 6');
+ set('bearscore',bear.filter(Boolean).length+' / 6');
+ const bOK=bull.every(Boolean),sOK=bear.every(Boolean);
+ if(bOK||sOK){
+  set('decision','SETUP ALIGNMENT CANDIDATE — MANUAL REVIEW');$('decision').className='status warn';
+  set('reason','সব screening condition aligned candidate. এটি entry signal নয়; candle close, OB retest, SL placement এবং contract sizing হাতে যাচাই করতে হবে।');
+ }else{
+  set('decision','WAIT — MTF confirmation incomplete');$('decision').className='status warn';
+  set('reason','4H bias + 1H structure + 15M setup + 5M trigger একদিকে সম্পূর্ণ মেলেনি। এখন Entry নয়।');
+ }
+ ['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));
+}
+
 async function load(){
  set('connection','Connecting to Delta public market data…');
  try{
@@ -211,8 +283,9 @@ if(!tick)throw Error('Ticker not found for '+symbol());
   lastCandles=c.result.slice().sort((a,b)=>a.time-b.time);
   analyse(lastCandles);
   drawCandles(lastCandles);
-  const [h1,m15,m5]=await Promise.all([fetchTF('1h'),fetchTF('15m'),fetchTF('5m')]);
+  const [h4,h1,m15,m5]=await Promise.all([fetchTF('4h'),fetchTF('1h'),fetchTF('15m'),fetchTF('5m')]);
   analysePhase1(h1,m15,m5);
+  multiTF(h4,h1,m15,m5);
   set('connection','Connected · refreshed '+new Date().toLocaleTimeString()+' · Multi-timeframe scan ready');
  }catch(e){set('connection','Data unavailable: '+e.message+' · Please retry');set('decision','WAIT — no reliable data');set('reason','লাইভ ডেটা পাওয়া যাচ্ছে না। ডেটা ছাড়া কোনো ট্রেড সেটআপ নয়।');}
 }
