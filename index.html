@@ -102,6 +102,38 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 </div>
 <p class="note">Entry/SL/Target কেবল তখনই প্রস্তাব করা হবে যখন সরল screening rules-এ দিক ও structure মেলে। এটি অর্ডার পাঠায় না। Contract multiplier, leverage, fees, funding ও slippage আলাদা করে যাচাই করতে হবে।</p>
 </section>
+
+<section class="card"><h2>Alerts · Phase 3</h2>
+<div class="grid">
+<div class="metric"><span class="muted">Alert mode</span><strong id="alertMode">Visual only</strong></div>
+<div class="metric"><span class="muted">Last alert</span><strong id="lastAlert">None</strong></div>
+</div>
+<button id="enableSound">Enable sound alerts</button>
+<button id="enableNotify" class="secondary">Enable browser notifications</button>
+<div id="alertFeed" class="note" style="margin-top:10px">No new candidate alerts. Alerts are generated only while this dashboard is open.</div>
+<p class="note">Alerts are candidate notifications from the current OHLC screening only. They are not trade instructions. Browser/page must remain open; push alerts when Chrome is closed are not included in this phase.</p>
+</section>
+<section class="card"><h2>Trade Journal · Phase 3</h2>
+<div class="grid">
+<div class="field"><label>Market</label><select id="jMarket"><option>BTCUSD</option><option>ETHUSD</option></select></div>
+<div class="field"><label>Side</label><select id="jSide"><option>LONG</option><option>SHORT</option></select></div>
+<div class="field"><label>Entry price</label><input id="jEntry" type="number" step="any" placeholder="Entry"></div>
+<div class="field"><label>Exit price</label><input id="jExit" type="number" step="any" placeholder="Exit"></div>
+<div class="field"><label>Stop loss</label><input id="jSL" type="number" step="any" placeholder="SL"></div>
+<div class="field"><label>Risk amount (₹)</label><input id="jRisk" type="number" step="any" value="125"></div>
+<div class="field"><label>Result</label><select id="jResult"><option>Win</option><option>Loss</option><option>Breakeven</option><option>Open</option></select></div>
+<div class="field"><label>Notes</label><input id="jNotes" type="text" placeholder="Setup / reason"></div>
+</div>
+<button id="saveTrade">Save journal entry</button>
+<div class="grid" style="margin-top:12px">
+<div class="metric"><span class="muted">Recorded trades</span><strong id="jCount">0</strong></div>
+<div class="metric"><span class="muted">Win rate (closed)</span><strong id="jWinRate">—</strong></div>
+</div>
+<div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Date</th><th>Market</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th></tr></thead><tbody id="journalRows"><tr><td colspan="6">No journal entries yet</td></tr></tbody></table></div>
+<button id="clearJournal" class="secondary">Clear journal</button>
+<p class="note">Journal data is saved only in this browser on this device using local storage. Clearing browser data may erase it. P/L calculation is not included because contract multiplier, fees and settlement rules must be confirmed.</p>
+</section>
+
 <section class="card"><h2>Manual Trade Calculator</h2>
 <div class="grid">
 <div class="field"><label>Entry price</label><input id="manualEntry" type="number" placeholder="Entry"></div>
@@ -287,6 +319,7 @@ if(!tick)throw Error('Ticker not found for '+symbol());
   analysePhase1(h1,m15,m5);
   multiTF(h4,h1,m15,m5);
   set('connection','Connected · refreshed '+new Date().toLocaleTimeString()+' · Multi-timeframe scan ready');
+  if(!lastAlertSignature)lastAlertSignature=alertSnapshot();
  }catch(e){set('connection','Data unavailable: '+e.message+' · Please retry');set('decision','WAIT — no reliable data');set('reason','লাইভ ডেটা পাওয়া যাচ্ছে না। ডেটা ছাড়া কোনো ট্রেড সেটআপ নয়।');}
 }
 function drawCandles(cs){
@@ -335,6 +368,57 @@ $('calcManual').addEventListener('click',()=>{
  const d=Math.abs(e-s),r=cap*riskPct/100,dir=e>s?'LONG':'SHORT';
  set('manualRisk','₹'+fmt(r));set('manualTP2',fmt(e+(dir==='LONG'?1:-1)*d*2));set('manualTP3',fmt(e+(dir==='LONG'?1:-1)*d*3));set('manualQty',fmt(r/d));
 });
-renderTV();load();setInterval(load,60000);
+
+let soundOn=false, audioCtx=null, lastAlertSignature='';
+function alertSnapshot(){
+ const ids=['st15','st5','ob15','ob5','cisd15','cisd5','liq15','liq5'];
+ return ids.map(id=>$(id)?.textContent||'').join('|');
+}
+function playAlertTone(){
+ if(!soundOn||!audioCtx)return;
+ try{const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.connect(gain);gain.connect(audioCtx.destination);osc.frequency.value=880;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.03);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.35);osc.start();osc.stop(audioCtx.currentTime+.36);}catch(e){}
+}
+function addAlert(message){
+ const feed=$('alertFeed');const row=document.createElement('div');row.textContent=new Date().toLocaleTimeString()+' · '+message;row.style.padding='7px 0';row.style.borderBottom='1px solid #34536f';feed.prepend(row);
+ while(feed.children.length>6)feed.removeChild(feed.lastChild);
+ set('lastAlert',new Date().toLocaleTimeString());playAlertTone();
+ if('Notification' in window && Notification.permission==='granted'){try{new Notification('SMC/ICT candidate alert',{body:message})}catch(e){}}
+}
+function checkCandidateAlerts(){
+ const vals=alertSnapshot();if(!vals.replace(/\|/g,''))return;
+ if(!lastAlertSignature){lastAlertSignature=vals;return}
+ if(vals===lastAlertSignature)return;
+ lastAlertSignature=vals;
+ const hits=vals.split('|').filter(v=>/candidate|sweep|FVG/i.test(v)&&!/No |not detected|No clear/i.test(v));
+ if(hits.length)addAlert(hits.slice(0,3).join(' · '));
+}
+$('enableSound').addEventListener('click',async()=>{
+ try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();soundOn=true;set('alertMode','Sound + visual');$('enableSound').textContent='Sound alerts enabled';playAlertTone()}catch(e){set('alertMode','Visual only · sound unavailable')}
+});
+$('enableNotify').addEventListener('click',async()=>{
+ if(!('Notification' in window)){set('alertMode','Visual only · notifications unsupported');return}
+ try{const p=await Notification.requestPermission();set('alertMode',p==='granted'?(soundOn?'Sound + visual + notification':'Visual + notification'):'Visual only · permission denied')}catch(e){set('alertMode','Visual only · permission unavailable')}
+});
+const journalKey='smc_ict_journal_v1';
+function readJournal(){try{return JSON.parse(localStorage.getItem(journalKey)||'[]')}catch(e){return []}}
+function renderJournal(){
+ const rows=readJournal(),closed=rows.filter(x=>x.result==='Win'||x.result==='Loss'),wins=closed.filter(x=>x.result==='Win').length;
+ set('jCount',String(rows.length));set('jWinRate',closed.length?(wins/closed.length*100).toFixed(1)+'%':'—');
+ $('journalRows').innerHTML=rows.slice().reverse().map(x=>'<tr><td>'+x.date+'</td><td>'+x.market+'</td><td>'+x.side+'</td><td>'+x.entry+'</td><td>'+x.exit+'</td><td>'+x.result+'</td></tr>').join('')||'<tr><td colspan="6">No journal entries yet</td></tr>';
+}
+$('saveTrade').addEventListener('click',()=>{
+ const entry=Number($('jEntry').value),exit=Number($('jExit').value),sl=Number($('jSL').value),risk=Number($('jRisk').value),result=$('jResult').value;
+ if(!(entry>0&&risk>=0)){alert('Please enter a valid Entry and Risk amount.');return}
+ if(result!=='Open'&&!(exit>0)){alert('Please enter an Exit price for a closed trade.');return}
+ const rows=readJournal();rows.push({date:new Date().toLocaleString(),market:$('jMarket').value,side:$('jSide').value,entry,exit:result==='Open'?'—':exit,sl:sl||'—',risk,result,notes:$('jNotes').value.slice(0,160)});
+ try{localStorage.setItem(journalKey,JSON.stringify(rows));renderJournal();['jEntry','jExit','jSL','jNotes'].forEach(id=>$(id).value='')}catch(e){alert('Could not save journal. Browser storage may be unavailable.')}
+});
+$('clearJournal').addEventListener('click',()=>{
+ if(confirm('Delete all journal entries saved on this device?')){localStorage.removeItem(journalKey);renderJournal()}
+});
+renderJournal();
+
+function renderTVAndLoad(){renderTV();load()}
+renderTVAndLoad();setInterval(async()=>{await load();checkCandidateAlerts()},60000);
 </script>
 </body></html>
