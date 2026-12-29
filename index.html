@@ -139,6 +139,36 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <p class="note">Assumptions: 20-candle breakout + displacement, next-candle open entry, signal-candle extreme as stop, 2R target, maximum 30-candle holding period. If SL and TP occur in the same candle, SL is counted first. Cost % is an editable estimate, not Delta's confirmed fee schedule. No leverage, funding, contract multiplier, spread model or market impact. Out-of-sample is chronological only; this is still a basic simulation, not proof of future profitability.</p>
 </section>
 
+
+<section class="card"><h2>Complete Multi-Timeframe Backtest · Phase 6</h2>
+<p class="note">4H bias → 1H structure → 15M setup/displacement → 5M closed-candle entry confirmation. Historical simulation only; candidate rules are transparent OHLC proxies, not institutional ICT verification.</p>
+<div class="grid">
+<div class="field"><label>15M candles to test</label><select id="mtfCount"><option value="500">500 candles</option><option value="1000" selected>1000 candles</option></select></div>
+<div class="field"><label>Estimated round-trip cost (%)</label><input id="mtfCost" type="number" min="0" max="2" step="0.01" value="0.10"></div>
+</div>
+<button id="runMTFBT">Run 4H → 1H → 15M → 5M backtest</button>
+<p class="note" id="mtfStatus">Phase 6 backtest has not been run yet.</p>
+<div class="grid">
+<div class="metric"><span class="muted">Candles / period</span><strong id="mtfCandles">—</strong></div>
+<div class="metric"><span class="muted">Eligible setups</span><strong id="mtfSetups">—</strong></div>
+<div class="metric"><span class="muted">Closed trades</span><strong id="mtfTrades">—</strong></div>
+<div class="metric"><span class="muted">Win rate</span><strong id="mtfWin">—</strong></div>
+<div class="metric"><span class="muted">Profit factor</span><strong id="mtfPF">—</strong></div>
+<div class="metric"><span class="muted">Expectancy</span><strong id="mtfExp">—</strong></div>
+<div class="metric"><span class="muted">Net result</span><strong id="mtfNet">—</strong></div>
+<div class="metric"><span class="muted">Max drawdown</span><strong id="mtfDD">—</strong></div>
+<div class="metric"><span class="muted">Long / Short</span><strong id="mtfSides">—</strong></div>
+</div>
+<h3 style="margin-top:16px">Out-of-sample · final 30%</h3>
+<div class="grid">
+<div class="metric"><span class="muted">Test trades</span><strong id="mtfTestTrades">—</strong></div>
+<div class="metric"><span class="muted">Test win rate</span><strong id="mtfTestWin">—</strong></div>
+<div class="metric"><span class="muted">Test expectancy</span><strong id="mtfTestExp">—</strong></div>
+<div class="metric"><span class="muted">Test net result</span><strong id="mtfTestNet">—</strong></div>
+</div>
+<p class="note">Rules: 4H swing bias and 1H confirmed swing break must agree; 15M must show a 20-candle range breakout with displacement; after the 15M close, a fully closed 5M candle must confirm direction with displacement and a close beyond its prior 5M range. Entry is at the next 5M open; stop is the 15M signal candle extreme; target is 2R; maximum holding period is 90 five-minute candles. Same-candle stop/target ambiguity counts as stop first. Fees are estimates; funding, slippage, spread, contract multiplier and liquidation are excluded. No future candles are used for confirmation. This is not proof of profitability or a live signal.</p>
+</section>
+
 <section class="card"><h2>Trade Setup Planner</h2>
 <div class="status warn" id="decision">WAIT — data/confirmation pending</div>
 <p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
@@ -649,6 +679,117 @@ $('runAdvancedBT').addEventListener('click',async()=>{
   set('bt5Status','Completed for '+symbol()+' · 15M · '+new Date().toLocaleString()+' · estimated round-trip cost '+cost.toFixed(2)+'%');
  }catch(e){set('bt5Status','Backtest failed: '+e.message)}
  finally{btn.disabled=false;btn.textContent='Run 15M historical backtest'}
+});
+
+
+async function fetchHistoricalTF(tf,target){
+ const seconds={'5m':300,'15m':900,'1h':3600,'4h':14400}[tf],chunkBars=90,all=new Map();
+ let end=Math.floor(Date.now()/1000),remaining=target,calls=0;
+ while(remaining>0&&calls<Math.ceil(target/chunkBars)+4){
+  const take=Math.min(chunkBars,remaining),start=end-take*seconds;
+  const url=endpoints+'/v2/history/candles?resolution='+tf+'&symbol='+encodeURIComponent(symbol())+'&start='+start+'&end='+end;
+  const payload=await getJSON(url);
+  if(!payload.success||!Array.isArray(payload.result))throw Error(tf+' historical response invalid');
+  payload.result.forEach(c=>{if(c&&Number.isFinite(+c.time))all.set(+c.time,c)});
+  end=start;remaining-=take;calls++;
+  if(calls%3===0)await new Promise(resolve=>setTimeout(resolve,160));
+ }
+ return Array.from(all.values()).sort((a,b)=>+a.time-+b.time).slice(-target);
+}
+function lastClosedAt(cs,tf,cutoff){
+ const sec={'5m':300,'15m':900,'1h':3600,'4h':14400}[tf];
+ let lo=0,hi=cs.length-1,ans=-1;
+ while(lo<=hi){const mid=(lo+hi)>>1;if(+cs[mid].time+sec<=cutoff){ans=mid;lo=mid+1}else hi=mid-1}
+ return ans;
+}
+function rangeBreakSignal(cs,idx){
+ if(idx<20)return null;
+ const hist=cs.slice(idx-20,idx),c=cs[idx],hi=Math.max(...hist.map(x=>+x.high)),lo=Math.min(...hist.map(x=>+x.low));
+ const avg=hist.slice(-10).reduce((v,x)=>v+(+x.high-+x.low),0)/10,range=+c.high-+c.low,body=Math.abs(+c.close-+c.open);
+ if(!(range>0&&avg>0&&range>=avg*1.4&&body/range>=.55))return null;
+ if(+c.close>hi&&+c.close>+c.open)return {side:'LONG',stop:+c.low,signal:c};
+ if(+c.close<lo&&+c.close<+c.open)return {side:'SHORT',stop:+c.high,signal:c};
+ return null;
+}
+function mtfDirection(h4,h1,m15,m5){
+ const b4=htfBias(h4),s1=breakState(h1),s15=breakState(m15),s5=breakState(m5),i15=lastImpulse(m15),i5=lastImpulse(m5);
+ const dir=b4.dir==='Bullish'?'LONG':b4.dir==='Bearish'?'SHORT':null;
+ const one=s1.dir==='Bullish'?'LONG':s1.dir==='Bearish'?'SHORT':null;
+ const fifteen=s15.dir==='Bullish'?'LONG':s15.dir==='Bearish'?'SHORT':null;
+ const five=s5.dir==='Bullish'?'LONG':s5.dir==='Bearish'?'SHORT':null;
+ return dir&&dir===one&&dir===fifteen&&dir===five&&
+  (dir==='LONG'?i15.bull&&i5.bull:i15.bear&&i5.bear)?dir:null;
+}
+function simulateMTF(h4,h1,m15,m5,costPct){
+ const trades=[];let setups=0,lastExitTime=0;
+ const splitIndex=Math.floor(m15.length*.7);
+ for(let i=20;i<m15.length-1;i++){
+  const sig=m15[i],closeTime=+sig.time+900;
+  if(closeTime<=lastExitTime)continue;
+  const h4i=lastClosedAt(h4,'4h',closeTime),h1i=lastClosedAt(h1,'1h',closeTime);
+  if(h4i<25||h1i<25)continue;
+  const candidate=rangeBreakSignal(m15,i);if(!candidate)continue;
+  const b4=htfBias(h4.slice(0,h4i+1)),b1=breakState(h1.slice(0,h1i+1));
+  const d4=b4.dir==='Bullish'?'LONG':b4.dir==='Bearish'?'SHORT':null;
+  const d1=b1.dir==='Bullish'?'LONG':b1.dir==='Bearish'?'SHORT':null;
+  if(!d4||d4!==candidate.side||d1!==candidate.side)continue;
+  setups++;
+  let confirmIndex=-1;
+  for(let k=0;k<m5.length;k++){
+   if(+m5[k].time<closeTime)continue;
+   if(+m5[k].time+300>closeTime+30*60)break;
+   if(k<20)continue;
+   const conf=rangeBreakSignal(m5,k);
+   if(conf&&conf.side===candidate.side){confirmIndex=k;break}
+  }
+  if(confirmIndex<0)continue;
+  const entryIndex=confirmIndex+1;if(entryIndex>=m5.length)continue;
+  const entry=+m5[entryIndex].open,stop=candidate.stop,risk=Math.abs(entry-stop);
+  if(!(risk>0&&Number.isFinite(risk)))continue;
+  const target=entry+(candidate.side==='LONG'?1:-1)*risk*2;
+  const feeR=(entry*(costPct/100))/risk;
+  let grossR=0,outcome='TIME',exitIndex=Math.min(m5.length-1,entryIndex+90);
+  for(let j=entryIndex;j<=exitIndex;j++){
+   const bar=m5[j],sl=candidate.side==='LONG'?+bar.low<=stop:+bar.high>=stop,tp=candidate.side==='LONG'?+bar.high>=target:+bar.low<=target;
+   if(sl){grossR=-1;outcome='LOSS';exitIndex=j;break}
+   if(tp){grossR=2;outcome='WIN';exitIndex=j;break}
+  }
+  if(outcome==='TIME'){const exit=+m5[exitIndex].close;grossR=(candidate.side==='LONG'?exit-entry:entry-exit)/risk}
+  trades.push({side:candidate.side,outcome,grossR,netR:grossR-feeR,signalTime:+sig.time,exitTime:+m5[exitIndex].time});
+  lastExitTime=+m5[exitIndex].time+300;
+ }
+ return {trades,setups,splitTime:+m15[splitIndex]?.time||0};
+}
+function showMTFSummary(prefix,trades){
+ const x=summarizeBT(trades);
+ set(prefix+'Trades',String(x.n));set(prefix+'Win',x.winRate===null?'—':x.winRate.toFixed(1)+'%');
+ set(prefix+'PF',x.pf===null?'—':x.pf===Infinity?'∞':x.pf.toFixed(2));
+ set(prefix+'Exp',x.expectancy===null?'—':(x.expectancy>=0?'+':'')+x.expectancy.toFixed(2)+'R');
+ set(prefix+'Net',(x.net>=0?'+':'')+x.net.toFixed(2)+'R');set(prefix+'DD',x.dd.toFixed(2)+'R');
+}
+$('runMTFBT').addEventListener('click',async()=>{
+ const btn=$('runMTFBT');btn.disabled=true;btn.textContent='Downloading 4 timeframe histories…';
+ set('mtfStatus','Fetching 4H, 1H, 15M and 5M candles. Please keep this page open.');
+ try{
+  const n=Number($('mtfCount').value),cost=Number($('mtfCost').value);
+  if(!Number.isFinite(cost)||cost<0||cost>2)throw Error('Cost must be between 0 and 2 percent');
+  const [m15,h1,h4,m5]=await Promise.all([
+   fetchHistoricalTF('15m',n+60),fetchHistoricalTF('1h',Math.ceil(n/4)+100),
+   fetchHistoricalTF('4h',Math.ceil(n/16)+100),fetchHistoricalTF('5m',n*3+300)
+  ]);
+  if(m15.length<n*.8||h1.length<30||h4.length<30||m5.length<n*2)throw Error('Insufficient history returned: 15M '+m15.length+', 1H '+h1.length+', 4H '+h4.length+', 5M '+m5.length);
+  const result=simulateMTF(h4,h1,m15.slice(-n),m5,cost),trades=result.trades,split=Math.floor(m15.slice(-n).length*.7);
+  const testTime=+m15.slice(-n)[split].time,test=trades.filter(t=>t.signalTime>=testTime);
+  set('mtfCandles','4H '+h4.length+' · 1H '+h1.length+' · 15M '+Math.min(n,m15.length)+' · 5M '+m5.length);
+  set('mtfSetups',String(result.setups));showMTFSummary('mtf',trades);
+  const st=summarizeBT(test);set('mtfTestTrades',String(st.n));
+  set('mtfTestWin',st.winRate===null?'—':st.winRate.toFixed(1)+'%');
+  set('mtfTestExp',st.expectancy===null?'—':(st.expectancy>=0?'+':'')+st.expectancy.toFixed(2)+'R');
+  set('mtfTestNet',(st.net>=0?'+':'')+st.net.toFixed(2)+'R');
+  const longs=trades.filter(t=>t.side==='LONG').length;set('mtfSides',longs+' / '+(trades.length-longs));
+  set('mtfStatus','Completed · '+symbol()+' · 4H → 1H → 15M → 5M · '+new Date().toLocaleString()+' · cost estimate '+cost.toFixed(2)+'%');
+ }catch(e){set('mtfStatus','Phase 6 failed: '+e.message)}
+ finally{btn.disabled=false;btn.textContent='Run 4H → 1H → 15M → 5M backtest'}
 });
 
 function renderTVAndLoad(){renderTV();load()}
