@@ -110,6 +110,35 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <p class="note">Phase 4 uses confirmed-pivot and candle-close screening proxies. Backtest is a simple historical simulation of a 20-candle range breakout with displacement, next-candle entry, 2R target and signal-candle stop. Same-candle SL/TP ambiguity is counted as SL first. It excludes fees, funding, slippage and contract multipliers; it is not a validated ICT strategy or a prediction of future performance.</p>
 </section>
 
+
+<section class="card"><h2>Advanced Historical Backtest · Phase 5</h2>
+<p class="note">15M candle history ব্যবহার করে 500 বা 1000 candle-এর rule-based breakout/displacement simulation। এটি ICT strategy-এর প্রমাণ নয়; historical data-তে একটি নির্দিষ্ট proxy rule পরীক্ষা করে।</p>
+<div class="grid">
+<div class="field"><label>Historical candles</label><select id="btCount"><option value="500">500 candles</option><option value="1000" selected>1000 candles</option></select></div>
+<div class="field"><label>Estimated round-trip cost (%)</label><input id="btCost" type="number" min="0" max="2" step="0.01" value="0.10"></div>
+</div>
+<button id="runAdvancedBT">Run 15M historical backtest</button>
+<p class="note" id="bt5Status">Backtest has not been run yet.</p>
+<div class="grid">
+<div class="metric"><span class="muted">Candles tested</span><strong id="bt5Candles">—</strong></div>
+<div class="metric"><span class="muted">Closed trades</span><strong id="bt5Trades">—</strong></div>
+<div class="metric"><span class="muted">Win rate</span><strong id="bt5Win">—</strong></div>
+<div class="metric"><span class="muted">Profit factor</span><strong id="bt5PF">—</strong></div>
+<div class="metric"><span class="muted">Expectancy</span><strong id="bt5Exp">—</strong></div>
+<div class="metric"><span class="muted">Net result</span><strong id="bt5Net">—</strong></div>
+<div class="metric"><span class="muted">Max drawdown</span><strong id="bt5DD">—</strong></div>
+<div class="metric"><span class="muted">Long / Short trades</span><strong id="bt5Sides">—</strong></div>
+</div>
+<h3 style="margin-top:16px">Out-of-sample · final 30%</h3>
+<div class="grid">
+<div class="metric"><span class="muted">Test trades</span><strong id="bt5TestTrades">—</strong></div>
+<div class="metric"><span class="muted">Test win rate</span><strong id="bt5TestWin">—</strong></div>
+<div class="metric"><span class="muted">Test expectancy</span><strong id="bt5TestExp">—</strong></div>
+<div class="metric"><span class="muted">Test net result</span><strong id="bt5TestNet">—</strong></div>
+</div>
+<p class="note">Assumptions: 20-candle breakout + displacement, next-candle open entry, signal-candle extreme as stop, 2R target, maximum 30-candle holding period. If SL and TP occur in the same candle, SL is counted first. Cost % is an editable estimate, not Delta's confirmed fee schedule. No leverage, funding, contract multiplier, spread model or market impact. Out-of-sample is chronological only; this is still a basic simulation, not proof of future profitability.</p>
+</section>
+
 <section class="card"><h2>Trade Setup Planner</h2>
 <div class="status warn" id="decision">WAIT — data/confirmation pending</div>
 <p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
@@ -527,6 +556,100 @@ $('clearJournal').addEventListener('click',()=>{
  if(confirm('Delete all journal entries saved on this device?')){localStorage.removeItem(journalKey);renderJournal()}
 });
 renderJournal();
+
+
+async function fetchHistorical15m(target){
+ const resolutionSeconds=900, now=Math.floor(Date.now()/1000);
+ const chunkBars=90, all=new Map();
+ let end=now, remaining=target, calls=0;
+ while(remaining>0&&calls<Math.ceil(target/chunkBars)+3){
+  const take=Math.min(chunkBars,remaining);
+  const start=end-take*resolutionSeconds;
+  const url=endpoints+'/v2/history/candles?resolution=15m&symbol='+encodeURIComponent(symbol())+'&start='+start+'&end='+end;
+  const payload=await getJSON(url);
+  if(!payload.success||!Array.isArray(payload.result))throw Error('15M historical candle response invalid');
+  payload.result.forEach(c=>{if(c&&Number.isFinite(+c.time))all.set(+c.time,c)});
+  end=start;remaining-=take;calls++;
+  if(calls%3===0)await new Promise(resolve=>setTimeout(resolve,180));
+ }
+ return Array.from(all.values()).sort((a,b)=>+a.time-+b.time).slice(-target);
+}
+function simulateAdvanced(cs,costPct){
+ const trades=[];let i=20;
+ while(i<cs.length-1){
+  const signal=cs[i],hist=cs.slice(i-20,i);
+  const hi=Math.max(...hist.map(c=>+c.high)),lo=Math.min(...hist.map(c=>+c.low));
+  const avg=hist.slice(-10).reduce((s,c)=>s+(+c.high-+c.low),0)/10;
+  const range=+signal.high-+signal.low, body=Math.abs(+signal.close-+signal.open);
+  const displacement=range>avg*1.4&&body/range>=.55;
+  let side=null;
+  if(displacement&&+signal.close>hi&&+signal.close>+signal.open)side='LONG';
+  if(displacement&&+signal.close<lo&&+signal.close<+signal.open)side='SHORT';
+  if(!side){i++;continue}
+  const entryBar=cs[i+1],entry=+entryBar.open;
+  const stop=side==='LONG'?+signal.low:+signal.high;
+  const risk=Math.abs(entry-stop);
+  if(!(risk>0&&Number.isFinite(risk))){i++;continue}
+  const target=entry+(side==='LONG'?1:-1)*risk*2;
+  const feePrice=entry*(costPct/100);
+  const costR=feePrice/risk;
+  let grossR=0, outcome='TIME', exitIndex=Math.min(cs.length-1,i+30);
+  for(let j=i+1;j<=exitIndex;j++){
+   const bar=cs[j];
+   const hitStop=side==='LONG'?+bar.low<=stop:+bar.high>=stop;
+   const hitTarget=side==='LONG'?+bar.high>=target:+bar.low<=target;
+   if(hitStop){grossR=-1;outcome='LOSS';exitIndex=j;break}
+   if(hitTarget){grossR=2;outcome='WIN';exitIndex=j;break}
+  }
+  if(outcome==='TIME'){
+   const exit=+cs[exitIndex].close;
+   grossR=(side==='LONG'?(exit-entry):(entry-exit))/risk;
+  }
+  trades.push({side,outcome,grossR,netR:grossR-costR,signalTime:+signal.time,exitTime:+cs[exitIndex].time});
+  i=Math.max(i+1,exitIndex+1);
+ }
+ return trades;
+}
+function summarizeBT(trades){
+ const n=trades.length,wins=trades.filter(t=>t.netR>0),losses=trades.filter(t=>t.netR<0);
+ const grossWin=wins.reduce((s,t)=>s+t.netR,0),grossLoss=Math.abs(losses.reduce((s,t)=>s+t.netR,0));
+ const net=trades.reduce((s,t)=>s+t.netR,0),winRate=n?wins.length/n*100:null;
+ let eq=0,peak=0,dd=0;
+ trades.forEach(t=>{eq+=t.netR;peak=Math.max(peak,eq);dd=Math.max(dd,peak-eq)});
+ return {n,winRate,net,dd,expectancy:n?net/n:null,pf:grossLoss?grossWin/grossLoss:(grossWin>0?Infinity:null)};
+}
+function showBT(prefix,trades){
+ const s=summarizeBT(trades);
+ set(prefix+'Trades',String(s.n));
+ set(prefix+'Win',s.winRate===null?'—':s.winRate.toFixed(1)+'%');
+ set(prefix+'Exp',s.expectancy===null?'—':(s.expectancy>=0?'+':'')+s.expectancy.toFixed(2)+'R');
+ set(prefix+'Net',(s.net>=0?'+':'')+s.net.toFixed(2)+'R');
+ if(prefix==='bt5')set('bt5PF',s.pf===null?'—':s.pf===Infinity?'∞':s.pf.toFixed(2));
+ if(prefix==='bt5')set('bt5DD',s.dd.toFixed(2)+'R');
+}
+$('runAdvancedBT').addEventListener('click',async()=>{
+ const btn=$('runAdvancedBT');btn.disabled=true;btn.textContent='Downloading 15M candles…';
+ set('bt5Status','Fetching historical candles from Delta Exchange…');
+ try{
+  const requested=Number($('btCount').value),cost=Number($('btCost').value);
+  if(!Number.isFinite(cost)||cost<0||cost>2)throw Error('Enter round-trip cost between 0 and 2 percent');
+  const candles=await fetchHistorical15m(requested);
+  if(candles.length<Math.min(requested*.8,300))throw Error('Only '+candles.length+' candles returned; need more history for a useful test');
+  const trades=simulateAdvanced(candles,cost),split=Math.floor(candles.length*.7);
+  const testTrades=trades.filter(t=>t.signalTime>=+candles[split].time);
+  set('bt5Candles',candles.length+' / '+requested);
+  showBT('bt5',trades);
+  const s=summarizeBT(testTrades);
+  set('bt5TestTrades',String(s.n));
+  set('bt5TestWin',s.winRate===null?'—':s.winRate.toFixed(1)+'%');
+  set('bt5TestExp',s.expectancy===null?'—':(s.expectancy>=0?'+':'')+s.expectancy.toFixed(2)+'R');
+  set('bt5TestNet',(s.net>=0?'+':'')+s.net.toFixed(2)+'R');
+  const longs=trades.filter(t=>t.side==='LONG').length,shorts=trades.length-longs;
+  set('bt5Sides',longs+' / '+shorts);
+  set('bt5Status','Completed for '+symbol()+' · 15M · '+new Date().toLocaleString()+' · estimated round-trip cost '+cost.toFixed(2)+'%');
+ }catch(e){set('bt5Status','Backtest failed: '+e.message)}
+ finally{btn.disabled=false;btn.textContent='Run 15M historical backtest'}
+});
 
 function renderTVAndLoad(){renderTV();load()}
 renderTVAndLoad();setInterval(async()=>{await load();checkCandidateAlerts()},60000);
