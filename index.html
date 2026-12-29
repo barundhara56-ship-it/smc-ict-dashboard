@@ -174,6 +174,22 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <p class="note">Rules: 4H swing bias and 1H confirmed swing break must agree; 15M must show a 20-candle range breakout with displacement, a recent opposite-side liquidity sweep and an order-block retest; 5M must show displacement, a close beyond its recent structure and a CISD-style candle-open reclaim; after the 15M close, a fully closed 5M candle must confirm direction with displacement and a close beyond its prior 5M range. Entry is at the next 5M open; stop is the 15M signal candle extreme; target is 2R; risk distance must not exceed 1.5 times the recent average 15M candle range; maximum holding period is 90 five-minute candles. Same-candle stop/target ambiguity counts as stop first. Fees are estimates; funding, slippage, spread, contract multiplier and liquidation are excluded. No future candles are used for confirmation. This is not proof of profitability or a live signal.</p>
 </section>
 
+
+<section class="card" id="phase7">
+<h2>Phase 7 · Conditional Trade Plans</h2>
+<p class="note">4H → 1H → 15M → 5M workflow. এখানে LONG/SHORT watch levels দেখা যাবে; এগুলো entry signal নয়। Final confirmation না এলে WAIT থাকবে।</p>
+<div class="grid">
+ <div class="metric"><span class="muted">LONG watch status</span><strong id="p7LongStatus">Waiting for data</strong><div class="note" id="p7LongWhy">—</div></div>
+ <div class="metric"><span class="muted">SHORT watch status</span><strong id="p7ShortStatus">Waiting for data</strong><div class="note" id="p7ShortWhy">—</div></div>
+ <div class="metric"><span class="muted">LONG entry zone</span><strong id="p7LongEntry">—</strong></div>
+ <div class="metric"><span class="muted">LONG stop / targets</span><strong id="p7LongRisk">—</strong><div class="note" id="p7LongTargets">—</div></div>
+ <div class="metric"><span class="muted">SHORT entry zone</span><strong id="p7ShortEntry">—</strong></div>
+ <div class="metric"><span class="muted">SHORT stop / targets</span><strong id="p7ShortRisk">—</strong><div class="note" id="p7ShortTargets">—</div></div>
+</div>
+<p class="note" id="p7Checklist">4H / 1H / 15M / 5M checks pending.</p>
+<p class="note">Levels are OHLC-derived planning estimates. Not validated ICT signals. Verify contract multiplier, fees, slippage and liquidation risk independently. No order is placed.</p>
+</section>
+
 <section class="card"><h2>Trade Setup Planner</h2>
 <div class="status warn" id="decision">WAIT — data/confirmation pending</div>
 <p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
@@ -492,6 +508,7 @@ if(!tick)throw Error('Ticker not found for '+symbol());
   const [h4,h1,m15,m5]=await Promise.all([fetchTF('4h'),fetchTF('1h'),fetchTF('15m'),fetchTF('5m')]);
   analysePhase1(h1,m15,m5);
   multiTF(h4,h1,m15,m5);
+  renderPhase7(h4,h1,m15,m5);
   renderPhase4(h1,m15,m5);
   set('connection','Connected · refreshed '+new Date().toLocaleTimeString()+' · Multi-timeframe scan ready');
   if(!lastAlertSignature)lastAlertSignature=alertSnapshot();
@@ -501,6 +518,53 @@ function drawCandles(cs){
  $('candles').innerHTML=cs.slice(-12).reverse().map(c=>'<tr><td>'+new Date(c.time*1000).toLocaleTimeString()+'</td><td>'+fmt(+c.open)+'</td><td>'+fmt(+c.high)+'</td><td>'+fmt(+c.low)+'</td><td>'+fmt(+c.close)+'</td><td>'+fmt(+c.volume)+'</td></tr>').join('');
  set('count',String(cs.length));
 }
+
+function phase7Plan(cs,side){
+ const d=cs.filter(c=>[c.open,c.high,c.low,c.close].every(v=>Number.isFinite(+v))).slice(-40);
+ if(d.length<25)return null;
+ const last=d[d.length-1],prior=d.slice(-21,-1);
+ const hi=Math.max(...prior.map(c=>+c.high)),lo=Math.min(...prior.map(c=>+c.low));
+ const atr=d.slice(-14).reduce((a,c)=>a+(+c.high-+c.low),0)/14;
+ if(!(atr>0&&hi>lo))return null;
+ const entry=side==='LONG'?hi:lo;
+ const stop=side==='LONG'?Math.min(...d.slice(-10).map(c=>+c.low)):Math.max(...d.slice(-10).map(c=>+c.high));
+ const risk=Math.abs(entry-stop);
+ if(!(risk>0&&risk<=atr*8))return null;
+ const price=+last.close,near=Math.abs(price-entry)<=atr*1.25;
+ const crossed=side==='LONG'?price>entry:price<entry;
+ const status=crossed?'Breakout candidate · wait 5M close':near?'SETUP FORMING · near level':'WAITING FOR price to approach';
+ const directionOK=side==='LONG'?price>=lo:price<=hi;
+ return {entry,stop,tp1:entry+(side==='LONG'?1:-1)*risk*2,tp2:entry+(side==='LONG'?1:-1)*risk*3,
+  status,near,crossed,price,atr,directionOK};
+}
+function renderPhase7(h4,h1,m15,m5){
+ const L=phase7Plan(m15,'LONG'),S=phase7Plan(m15,'SHORT');
+ const f=(v)=>v==null?'—':fmt(v);
+ const show=(prefix,p)=>{
+  set('p7'+prefix+'Status',p?p.status:'Insufficient candle data');
+  set('p7'+prefix+'Why',p?(p.near?'Price is near the 15M reference level. Wait for closed 5M confirmation.':'Reference level is not yet near current price.'):'Need more 15M candles.');
+  set('p7'+prefix+'Entry',p?f(p.entry- p.atr*.12)+' – '+f(p.entry+p.atr*.12):'—');
+  set('p7'+prefix+'Risk',p?'SL '+f(p.stop):'—');
+  set('p7'+prefix+'Targets',p?'TP1 '+f(p.tp1)+' · TP2 '+f(p.tp2):'—');
+ };
+ show('Long',L);show('Short',S);
+ const b4=htfBias(h4),s1=breakState(h1),s15=breakState(m15),s5=breakState(m5);
+ const checks='4H: '+b4.dir+' · 1H: '+s1.label+' · 15M: '+s15.label+' · 5M: '+s5.label;
+ set('p7Checklist',checks+'. Final trade entry remains WAIT until all timeframes align and a fully closed 5M candle confirms.');
+ // Keep main planner populated with the nearest conditional plan, but never label it as an entry.
+ const candidates=[L,S].filter(Boolean).sort((a,b)=>Math.abs(a.price-a.entry)-Math.abs(b.price-b.entry));
+ const p=candidates[0],side=p===L?'LONG':'SHORT';
+ if(p){
+  set('entry',f(p.entry-p.atr*.12)+' – '+f(p.entry+p.atr*.12));
+  set('sl',f(p.stop));set('tp1',f(p.tp1));set('tp2',f(p.tp2));set('qty','—');
+  set('decision','WAIT — conditional '+side+' watch plan');$('decision').className='status warn';
+  set('reason','এটি সম্ভাব্য planning zone মাত্র। 4H bias, 1H structure, 15M setup এবং 5M closed-candle confirmation একদিকে না মিললে Entry নয়।');
+ }else{
+  ['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));
+  set('decision','WAIT — insufficient data');$('decision').className='status warn';
+ }
+}
+
 function analyse(cs){
  const b=cs.filter(c=>[c.open,c.high,c.low,c.close].every(x=>Number.isFinite(+x)));
  if(b.length<30)throw Error('Not enough candles');
