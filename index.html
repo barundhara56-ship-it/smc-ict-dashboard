@@ -151,6 +151,8 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <div class="grid">
 <div class="metric"><span class="muted">Candles / period</span><strong id="mtfCandles">—</strong></div>
 <div class="metric"><span class="muted">Eligible setups</span><strong id="mtfSetups">—</strong></div>
+<div class="metric"><span class="muted">15M sweep + OB retest passed</span><strong id="mtfSetupFilters">—</strong></div>
+<div class="metric"><span class="muted">5M CISD / CHOCH passed</span><strong id="mtfEntryFilters">—</strong></div>
 <div class="metric"><span class="muted">Closed trades</span><strong id="mtfTrades">—</strong></div>
 <div class="metric"><span class="muted">Win rate</span><strong id="mtfWin">—</strong></div>
 <div class="metric"><span class="muted">Profit factor</span><strong id="mtfPF">—</strong></div>
@@ -169,7 +171,7 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <h3 style="margin-top:16px">Trade-by-trade audit log</h3>
 <p class="note" id="mtfLogStatus">Run the Phase 6 backtest to populate entry, stop, target, exit reason and timeframe checks.</p>
 <div style="overflow-x:auto"><table><thead><tr><th># / Side</th><th>15M Signal</th><th>5M Entry</th><th>Stop</th><th>2R Target</th><th>Exit</th><th>Exit reason</th><th>Net R</th><th>4H / 1H / 15M / 5M</th></tr></thead><tbody id="mtfTradeLog"><tr><td colspan="9">No backtest log yet</td></tr></tbody></table></div>
-<p class="note">Rules: 4H swing bias and 1H confirmed swing break must agree; 15M must show a 20-candle range breakout with displacement; after the 15M close, a fully closed 5M candle must confirm direction with displacement and a close beyond its prior 5M range. Entry is at the next 5M open; stop is the 15M signal candle extreme; target is 2R; maximum holding period is 90 five-minute candles. Same-candle stop/target ambiguity counts as stop first. Fees are estimates; funding, slippage, spread, contract multiplier and liquidation are excluded. No future candles are used for confirmation. This is not proof of profitability or a live signal.</p>
+<p class="note">Rules: 4H swing bias and 1H confirmed swing break must agree; 15M must show a 20-candle range breakout with displacement, a recent opposite-side liquidity sweep and an order-block retest; 5M must show displacement, a close beyond its recent structure and a CISD-style candle-open reclaim; after the 15M close, a fully closed 5M candle must confirm direction with displacement and a close beyond its prior 5M range. Entry is at the next 5M open; stop is the 15M signal candle extreme; target is 2R; risk distance must not exceed 1.5 times the recent average 15M candle range; maximum holding period is 90 five-minute candles. Same-candle stop/target ambiguity counts as stop first. Fees are estimates; funding, slippage, spread, contract multiplier and liquidation are excluded. No future candles are used for confirmation. This is not proof of profitability or a live signal.</p>
 </section>
 
 <section class="card"><h2>Trade Setup Planner</h2>
@@ -723,8 +725,43 @@ function mtfDirection(h4,h1,m15,m5){
  return dir&&dir===one&&dir===fifteen&&dir===five&&
   (dir==='LONG'?i15.bull&&i5.bull:i15.bear&&i5.bear)?dir:null;
 }
+function findLiquiditySweep(cs,idx,side){
+ const from=Math.max(10,idx-12);
+ for(let j=idx-1;j>=from;j--){
+  const prior=cs.slice(Math.max(0,j-10),j);if(prior.length<8)continue;
+  const hi=Math.max(...prior.map(x=>+x.high)),lo=Math.min(...prior.map(x=>+x.low)),c=cs[j];
+  if(side==='LONG'&&+c.low<lo&&+c.close>lo)return {index:j,level:lo};
+  if(side==='SHORT'&&+c.high>hi&&+c.close<hi)return {index:j,level:hi};
+ }
+ return null;
+}
+function findOrderBlock(cs,idx,side){
+ for(let j=idx-1;j>=Math.max(0,idx-8);j--){
+  const c=cs[j],bull=+c.close>+c.open;
+  if((side==='LONG'&&!bull)||(side==='SHORT'&&bull))return {index:j,low:+c.low,high:+c.high};
+ }
+ return null;
+}
+function retestAndReject5m(cs,from,to,ob,side){
+ for(let j=from;j<=to;j++){
+  const c=cs[j],touch=+c.low<=ob.high&&+c.high>=ob.low;
+  if(!touch)continue;
+  if(side==='LONG'&&+c.close>+c.open&&+c.close>ob.high)return j;
+  if(side==='SHORT'&&+c.close<+c.open&&+c.close<ob.low)return j;
+ }
+ return -1;
+}
+function cisdChochProxy(cs,idx,side){
+ if(idx<20)return false;
+ const c=cs[idx],prev=cs[idx-1],recent=cs.slice(idx-5,idx);
+ const swingHigh=Math.max(...recent.map(x=>+x.high)),swingLow=Math.min(...recent.map(x=>+x.low));
+ const range=+c.high-+c.low,body=Math.abs(+c.close-+c.open);
+ const displacement=range>0&&body/range>=.55;
+ if(side==='LONG')return +c.close>+c.open&&+c.close>+prev.open&&+c.close>swingHigh&&displacement;
+ return +c.close<+c.open&&+c.close<+prev.open&&+c.close<swingLow&&displacement;
+}
 function simulateMTF(h4,h1,m15,m5,costPct){
- const trades=[];let setups=0,lastExitTime=0;
+ const trades=[];let setups=0,sweepObPassed=0,cisdChochPassed=0,lastExitTime=0;
  const splitIndex=Math.floor(m15.length*.7);
  for(let i=20;i<m15.length-1;i++){
   const sig=m15[i],closeTime=+sig.time+900;
@@ -737,18 +774,26 @@ function simulateMTF(h4,h1,m15,m5,costPct){
   const d1=b1.dir==='Bullish'?'LONG':b1.dir==='Bearish'?'SHORT':null;
   if(!d4||d4!==candidate.side||d1!==candidate.side)continue;
   setups++;
-  let confirmIndex=-1;
+  const sweep=findLiquiditySweep(m15,i,candidate.side),ob=findOrderBlock(m15,i,candidate.side);
+  if(!sweep||!ob)continue;
+  let confirmIndex=-1,retestIndex=-1;
   for(let k=0;k<m5.length;k++){
    if(+m5[k].time<closeTime)continue;
    if(+m5[k].time+300>closeTime+30*60)break;
    if(k<20)continue;
    const conf=rangeBreakSignal(m5,k);
-   if(conf&&conf.side===candidate.side){confirmIndex=k;break}
+   if(!conf||conf.side!==candidate.side)continue;
+   const retest=retestAndReject5m(m5,Math.max(0,Math.floor((closeTime-(+m5[0].time))/300)),k,ob,candidate.side);
+   if(retest<0)continue;
+   sweepObPassed++;
+   if(!cisdChochProxy(m5,k,candidate.side))continue;
+   cisdChochPassed++;confirmIndex=k;retestIndex=retest;break;
   }
   if(confirmIndex<0)continue;
   const entryIndex=confirmIndex+1;if(entryIndex>=m5.length)continue;
   const entry=+m5[entryIndex].open,stop=candidate.stop,risk=Math.abs(entry-stop);
-  if(!(risk>0&&Number.isFinite(risk)))continue;
+  const atrBars=m15.slice(Math.max(0,i-13),i+1),atr=atrBars.reduce((v,x)=>v+(+x.high-+x.low),0)/Math.max(1,atrBars.length);
+  if(!(risk>0&&Number.isFinite(risk)&&atr>0&&risk<=atr*1.5))continue;
   const target=entry+(candidate.side==='LONG'?1:-1)*risk*2;
   const feeR=(entry*(costPct/100))/risk;
   let grossR=0,outcome='TIME',exitIndex=Math.min(m5.length-1,entryIndex+90),exitPrice=+m5[exitIndex].close;
@@ -758,10 +803,10 @@ function simulateMTF(h4,h1,m15,m5,costPct){
    if(tp){grossR=2;outcome='TARGET 2R';exitIndex=j;exitPrice=target;break}
   }
   if(outcome==='TIME'){exitPrice=+m5[exitIndex].close;grossR=(candidate.side==='LONG'?exitPrice-entry:entry-exitPrice)/risk}
-  trades.push({side:candidate.side,outcome,grossR,netR:grossR-feeR,signalTime:+sig.time,confirmTime:+m5[confirmIndex].time,entryTime:+m5[entryIndex].time,exitTime:+m5[exitIndex].time,entry,stop,target,exitPrice,feeR,checks:{h4:d4,h1:d1,m15:candidate.side,m5:candidate.side}});
+  trades.push({side:candidate.side,outcome,grossR,netR:grossR-feeR,signalTime:+sig.time,sweepTime:+m15[sweep.index].time,obTime:+m15[ob.index].time,retestTime:+m5[retestIndex].time,confirmTime:+m5[confirmIndex].time,entryTime:+m5[entryIndex].time,exitTime:+m5[exitIndex].time,entry,stop,target,exitPrice,feeR,checks:{h4:d4,h1:d1,m15:'Sweep + OB retest',m5:'CISD + CHOCH + displacement'},riskAtr:(risk/atr).toFixed(2)});
   lastExitTime=+m5[exitIndex].time+300;
  }
- return {trades,setups,splitTime:+m15[splitIndex]?.time||0};
+ return {trades,setups,sweepObPassed,cisdChochPassed,splitTime:+m15[splitIndex]?.time||0};
 }
 function showMTFSummary(prefix,trades){
  const x=summarizeBT(trades);
@@ -784,7 +829,7 @@ $('runMTFBT').addEventListener('click',async()=>{
   const result=simulateMTF(h4,h1,m15.slice(-n),m5,cost),trades=result.trades,split=Math.floor(m15.slice(-n).length*.7);
   const testTime=+m15.slice(-n)[split].time,test=trades.filter(t=>t.signalTime>=testTime);
   set('mtfCandles','4H '+h4.length+' · 1H '+h1.length+' · 15M '+Math.min(n,m15.length)+' · 5M '+m5.length);
-  set('mtfSetups',String(result.setups));showMTFSummary('mtf',trades);
+  set('mtfSetups',String(result.setups));set('mtfSetupFilters',String(result.sweepObPassed));set('mtfEntryFilters',String(result.cisdChochPassed));showMTFSummary('mtf',trades);
   const st=summarizeBT(test);set('mtfTestTrades',String(st.n));
   set('mtfTestWin',st.winRate===null?'—':st.winRate.toFixed(1)+'%');
   set('mtfTestExp',st.expectancy===null?'—':(st.expectancy>=0?'+':'')+st.expectancy.toFixed(2)+'R');
