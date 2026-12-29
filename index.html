@@ -89,6 +89,27 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <p class="note">এই Checklist-টি নিয়মভিত্তিক multi-timeframe screening। এটি backtested signal নয়। সব শর্ত না মিললে WAIT থাকবে।</p>
 </section>
 
+
+<section class="card"><h2>Validation &amp; Backtest · Phase 4</h2>
+<div class="grid">
+<div class="metric"><span class="muted">Choppiness Index (14)</span><strong id="chop4">—</strong><span class="note" id="chop4n">—</span></div>
+<div class="metric"><span class="muted">1H BOS / CHOCH</span><strong id="event1h">—</strong></div>
+<div class="metric"><span class="muted">15M BOS / CHOCH</span><strong id="event15">—</strong></div>
+<div class="metric"><span class="muted">5M BOS / CHOCH</span><strong id="event5">—</strong></div>
+<div class="metric"><span class="muted">15M CISD validation</span><strong id="cisdVal15">—</strong></div>
+<div class="metric"><span class="muted">5M CISD validation</span><strong id="cisdVal5">—</strong></div>
+</div>
+<h3 style="margin-top:16px">Historical screening test · 15M</h3>
+<div class="grid">
+<div class="metric"><span class="muted">Simulated trades</span><strong id="btTrades">—</strong></div>
+<div class="metric"><span class="muted">Win rate</span><strong id="btWin">—</strong></div>
+<div class="metric"><span class="muted">Net result</span><strong id="btNet">—</strong></div>
+<div class="metric"><span class="muted">Max drawdown</span><strong id="btDD">—</strong></div>
+</div>
+<p class="note" id="btNote">Waiting for 15M candle history.</p>
+<p class="note">Phase 4 uses confirmed-pivot and candle-close screening proxies. Backtest is a simple historical simulation of a 20-candle range breakout with displacement, next-candle entry, 2R target and signal-candle stop. Same-candle SL/TP ambiguity is counted as SL first. It excludes fees, funding, slippage and contract multipliers; it is not a validated ICT strategy or a prediction of future performance.</p>
+</section>
+
 <section class="card"><h2>Trade Setup Planner</h2>
 <div class="status warn" id="decision">WAIT — data/confirmation pending</div>
 <p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
@@ -298,6 +319,95 @@ function multiTF(h4,h1,m15,m5){
  ['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));
 }
 
+
+function choppinessIndex(cs,period=14){
+ if(cs.length<period+1)return null;
+ const d=cs.slice(-(period+1)),trs=[];
+ for(let i=1;i<d.length;i++){
+  const h=+d[i].high,l=+d[i].low,pc=+d[i-1].close;
+  trs.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)));
+ }
+ const sumTR=trs.reduce((a,b)=>a+b,0);
+ const hh=Math.max(...d.slice(1).map(c=>+c.high)),ll=Math.min(...d.slice(1).map(c=>+c.low));
+ if(!(hh>ll&&sumTR>0))return null;
+ return 100*Math.log10(sumTR/(hh-ll))/Math.log10(period);
+}
+function confirmedPivots(cs){
+ const d=cs.slice(-100), highs=[],lows=[];
+ for(let i=2;i<d.length-2;i++){
+  const h=+d[i].high,l=+d[i].low;
+  if(h>=+d[i-1].high&&h>=+d[i-2].high&&h>+d[i+1].high&&h>+d[i+2].high)highs.push({price:h,index:i});
+  if(l<=+d[i-1].low&&l<=+d[i-2].low&&l<+d[i+1].low&&l<+d[i+2].low)lows.push({price:l,index:i});
+ }
+ return {highs,lows};
+}
+function structureEvent(cs){
+ const p=confirmedPivots(cs),last=cs[cs.length-1],close=+last.close;
+ if(p.highs.length<2||p.lows.length<2)return 'Insufficient confirmed swings';
+ const priorHigh=p.highs[p.highs.length-2].price, lastHigh=p.highs[p.highs.length-1].price;
+ const priorLow=p.lows[p.lows.length-2].price, lastLow=p.lows[p.lows.length-1].price;
+ const upTrend=lastHigh>priorHigh&&lastLow>priorLow;
+ const downTrend=lastHigh<priorHigh&&lastLow<priorLow;
+ const brokeHigh=close>lastHigh,brokeLow=close<lastLow;
+ if(brokeHigh)return downTrend?'Bullish CHOCH candidate':'Bullish BOS candidate';
+ if(brokeLow)return upTrend?'Bearish CHOCH candidate':'Bearish BOS candidate';
+ return upTrend?'Bullish swing sequence':downTrend?'Bearish swing sequence':'Mixed swing structure';
+}
+function cisdValidation(cs){
+ const d=cs.slice(-14);
+ if(d.length<10)return 'Insufficient candles';
+ const last=d[d.length-1],prior=d.slice(0,-1),avg=prior.slice(-10).reduce((s,c)=>s+(+c.high-+c.low),0)/Math.min(10,prior.length);
+ const range=+last.high-+last.low,body=Math.abs(+last.close-+last.open);
+ const displacement=range>avg*1.35&&body/range>.55;
+ const bull=+last.close>+last.open&&+last.close>Math.max(...prior.slice(-5).map(c=>+c.open));
+ const bear=+last.close<+last.open&&+last.close<Math.min(...prior.slice(-5).map(c=>+c.open));
+ if(!(bull||bear))return 'No candle-open shift';
+ if(!displacement)return (bull?'Bullish':'Bearish')+' shift; displacement missing';
+ return (bull?'Bullish':'Bearish')+' CISD proxy + displacement; structure/retest pending';
+}
+function runHistoricalScreen(cs){
+ const d=cs.slice(-120),trades=[];let i=20;
+ while(i<d.length-1){
+  const sig=d[i],hist=d.slice(i-20,i);
+  const hi=Math.max(...hist.map(c=>+c.high)),lo=Math.min(...hist.map(c=>+c.low));
+  const avg=hist.slice(-10).reduce((s,c)=>s+(+c.high-+c.low),0)/10;
+  const range=+sig.high-+sig.low,imp=range>avg*1.4;
+  const dir=imp&&+sig.close>+sig.open&&+sig.close>hi?'LONG':imp&&+sig.close<+sig.open&&+sig.close<lo?'SHORT':null;
+  if(!dir){i++;continue}
+  const entryC=d[i+1],entry=+entryC.open,sl=dir==='LONG'?+sig.low:+sig.high,risk=Math.abs(entry-sl);
+  if(!(risk>0)){i++;continue}
+  const target=entry+(dir==='LONG'?1:-1)*risk*2;
+  let outcome='OPEN',r=0,exitIndex=Math.min(d.length-1,i+30);
+  for(let j=i+1;j<=exitIndex;j++){
+   const c=d[j],hitSL=dir==='LONG'?+c.low<=sl:+c.high>=sl,hitTP=dir==='LONG'?+c.high>=target:+c.low<=target;
+   if(hitSL&&hitTP){outcome='LOSS';r=-1;exitIndex=j;break}
+   if(hitSL){outcome='LOSS';r=-1;exitIndex=j;break}
+   if(hitTP){outcome='WIN';r=2;exitIndex=j;break}
+  }
+  if(outcome==='OPEN')r=0;
+  trades.push({dir,outcome,r});
+  i=Math.max(i+1,exitIndex+1);
+ }
+ const closed=trades.filter(t=>t.outcome!=='OPEN'),wins=closed.filter(t=>t.outcome==='WIN').length;
+ let equity=0,peak=0,maxDD=0;
+ closed.forEach(t=>{equity+=t.r;peak=Math.max(peak,equity);maxDD=Math.max(maxDD,peak-equity)});
+ const net=closed.reduce((s,t)=>s+t.r,0);
+ return {total:trades.length,closed:closed.length,winRate:closed.length?wins/closed.length*100:null,net,maxDD,open:trades.filter(t=>t.outcome==='OPEN').length};
+}
+function renderPhase4(h1,m15,m5){
+ const ci=choppinessIndex(lastCandles);
+ set('chop4',ci===null?'—':ci.toFixed(1)+'/100');
+ set('chop4n',ci===null?'Insufficient data':ci>=61.8?'Ranging / choppy proxy':ci<=38.2?'Trending proxy':'Intermediate condition');
+ set('event1h',structureEvent(h1));set('event15',structureEvent(m15));set('event5',structureEvent(m5));
+ set('cisdVal15',cisdValidation(m15));set('cisdVal5',cisdValidation(m5));
+ const bt=runHistoricalScreen(m15);
+ set('btTrades',String(bt.total)+' · '+bt.closed+' closed');
+ set('btWin',bt.winRate===null?'—':bt.winRate.toFixed(1)+'%');
+ set('btNet',(bt.net>=0?'+':'')+bt.net.toFixed(1)+'R');
+ set('btDD',bt.maxDD.toFixed(1)+'R');
+ set('btNote','Last 120 available 15M candles · '+bt.open+' unresolved trade(s) at data end. Simulation only; not a live signal.');
+}
+
 async function load(){
  set('connection','Connecting to Delta public market data…');
  try{
@@ -318,6 +428,7 @@ if(!tick)throw Error('Ticker not found for '+symbol());
   const [h4,h1,m15,m5]=await Promise.all([fetchTF('4h'),fetchTF('1h'),fetchTF('15m'),fetchTF('5m')]);
   analysePhase1(h1,m15,m5);
   multiTF(h4,h1,m15,m5);
+  renderPhase4(h1,m15,m5);
   set('connection','Connected · refreshed '+new Date().toLocaleTimeString()+' · Multi-timeframe scan ready');
   if(!lastAlertSignature)lastAlertSignature=alertSnapshot();
  }catch(e){set('connection','Data unavailable: '+e.message+' · Please retry');set('decision','WAIT — no reliable data');set('reason','লাইভ ডেটা পাওয়া যাচ্ছে না। ডেটা ছাড়া কোনো ট্রেড সেটআপ নয়।');}
@@ -332,9 +443,8 @@ function analyse(cs){
  const last=b[b.length-1], prev=b.slice(-21,-1), highs=prev.map(x=>+x.high), lows=prev.map(x=>+x.low);
  const hi=Math.max(...highs),lo=Math.min(...lows), close=+last.close;
  const recent=b.slice(-20), up=recent.filter(x=>+x.close>+x.open).length;
- const avgRange=recent.reduce((s,x)=>s+(+x.high-+x.low),0)/recent.length;
- const net=Math.abs(+recent[recent.length-1].close-+recent[0].open);
- const chop=Math.max(0,Math.min(100,Math.round(100-(net/(avgRange*20||1))*100)));
+ const chopValue=choppinessIndex(b,14);
+ const chop=chopValue===null?null:Math.round(chopValue);
  const bullFvg=b.length>3&&(+b[b.length-1].low>+b[b.length-3].high);
  const bearFvg=b.length>3&&(+b[b.length-1].high<+b[b.length-3].low);
  const bullSweep=+last.low<lo&&close>lo, bearSweep=+last.high>hi&&close<hi;
@@ -342,11 +452,11 @@ function analyse(cs){
  const structure=close>hi?'Range high break':close<lo?'Range low break':'No confirmed range break';
  const sweep=bullSweep?'SSL sweep proxy':bearSweep?'BSL sweep proxy':'No sweep detected';
  const fvg=bullFvg?'Bullish 3-candle gap proxy':bearFvg?'Bearish 3-candle gap proxy':'No gap detected';
- set('bias',bias);set('structure',structure);set('sweep',sweep);set('fvg',fvg);set('rangeHigh',fmt(hi));set('rangeLow',fmt(lo));set('chop',chop+'/100');
+ set('bias',bias);set('structure',structure);set('sweep',sweep);set('fvg',fvg);set('rangeHigh',fmt(hi));set('rangeLow',fmt(lo));set('chop',chop===null?'Insufficient data':chop+'/100');
  const direction=(bullSweep&&bullFvg&&close>+last.open)?'LONG':(bearSweep&&bearFvg&&close<+last.open)?'SHORT':'WAIT';
- if(direction==='WAIT'||chop>60){
+ if(direction==='WAIT'||(chop!==null&&chop>=61.8)){
   set('decision','WAIT — no trade');$('decision').className='status warn';
-  set('reason',chop>60?'Chop estimate is high; wait for cleaner structure.':'Liquidity sweep + gap + candle direction are not aligned. No entry.');
+  set('reason',(chop!==null&&chop>=61.8)?'Choppiness Index indicates a ranging market; wait for cleaner structure.':'Liquidity sweep + gap + candle direction are not aligned. No entry.');
   ['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));return;
  }
  const entry=close, sl=direction==='LONG'?Math.min(+last.low,lo):Math.max(+last.high,hi), risk=Math.abs(entry-sl);
