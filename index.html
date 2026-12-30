@@ -1,46 +1,197 @@
 <!doctype html>
 <html lang="bn">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SMC / ICT Trade Planner</title>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>SMC / ICT Multi-Asset Signal Desk · Engineering Revision</title>
 <style>
-:root{--bg:#071426;--panel:#102743;--panel2:#183653;--line:#34536f;--txt:#eaf3ff;--muted:#a8bdd2;--cyan:#18c7f4;--green:#00d5a2;--red:#ff5b75;--amber:#ffc45b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:22px 18px;background:#0d1d35;border-bottom:1px solid var(--line)}h1{margin:0;color:var(--cyan);font-size:26px}header p{margin:5px 0 0;color:var(--muted)}
-main{max-width:980px;margin:auto;padding:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin:14px 0}
-h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:0 0 8px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;color:var(--muted);font-size:14px;margin-bottom:6px}
-input,select,button{width:100%;border:1px solid #496985;border-radius:10px;background:var(--panel2);color:var(--txt);padding:13px;font-size:16px}
-button{background:#0789bd;border:0;font-weight:700;margin-top:12px}button.secondary{background:#24445f}
-.price{font-size:32px;font-weight:800;color:var(--green)}.muted{color:var(--muted)}.status{font-weight:800;font-size:18px}
-.pill{display:inline-block;padding:5px 10px;border-radius:20px;background:#263f59;color:var(--muted);font-size:13px}
-.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
-.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.metric{background:#173451;padding:12px;border-radius:12px;min-width:0}.metric strong{display:block;margin-top:5px;font-size:18px;overflow-wrap:anywhere}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 5px;border-bottom:1px solid #34536f;text-align:left}
-.note{font-size:13px;color:var(--muted);line-height:1.5}.setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.setup .metric strong{font-size:20px}
-iframe{width:100%;height:390px;border:0;border-radius:10px}
-@media(max-width:560px){.grid,.metrics,.setup{grid-template-columns:1fr 1fr}header{padding:18px 14px}h1{font-size:23px}main{padding:9px}.card{padding:14px}}
+:root{color-scheme:dark;--bg:#070b16;--panel:#101a2b;--panel2:#17253a;--line:#2a3c56;--txt:#edf4ff;--muted:#91a4bd;--cyan:#53c8ff;--green:#39d9a5;--red:#ff647c;--amber:#ffc66b;--violet:#9b8cff}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:radial-gradient(ellipse at 12% -8%,#17345b 0,transparent 36%),radial-gradient(ellipse at 92% 8%,#182447 0,transparent 30%),linear-gradient(145deg,#080d19,#0b1220 52%,#080d18);background-attachment:fixed;color:var(--txt);font:14px Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:.08px}
+header{padding:14px 24px;background:linear-gradient(100deg,#101b2eeb,#172641eb);border-bottom:1px solid #314763;display:flex;align-items:center;justify-content:space-between;gap:18px;position:sticky;top:0;z-index:30;backdrop-filter:blur(18px);box-shadow:0 8px 26px #02061180}h1{margin:0;color:#eaf5ff;font-size:22px;font-weight:850;letter-spacing:.4px}header p{margin:4px 0 0;color:#9db2cc;font-size:11px;letter-spacing:.6px;text-transform:uppercase}
+.ticker-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 18px;background:#0b1321ed;border-bottom:1px solid #263b56;position:sticky;top:58px;z-index:29;backdrop-filter:blur(16px)}
+.ticker-card{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border:1px solid #304660;border-radius:13px;background:linear-gradient(120deg,#172941,#101d30 72%);box-shadow:0 9px 24px #02061166,inset 0 1px #ffffff0b}.ticker-name{font-size:11px;font-weight:850;letter-spacing:1.1px;color:#b8cbe2}.ticker-price{font-size:clamp(18px,2.1vw,25px);font-weight:850;color:#f0f7ff;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.5px}.ticker-meta{font-size:10px;color:#8da2bc;text-align:right;white-space:nowrap}.ticker-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6d7d91;margin-right:7px}.ticker-dot.live{background:var(--green);box-shadow:0 0 10px #39d9a5aa}.ticker-dot.stale{background:var(--amber);box-shadow:0 0 8px #ffc66b77}.ticker-dot.snapshot{background:#75a9ff;box-shadow:0 0 8px #75a9ff66}
+main{width:min(100%,1800px);margin:auto;padding:18px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:start}.card{grid-column:span 6;background:linear-gradient(145deg,#131f32f2,#0e1929f5);border:1px solid #2b3e58;border-radius:15px;padding:16px;margin:0;min-width:0;box-shadow:0 12px 30px #02061170,inset 0 1px #ffffff08}main>section#engineeringRevision,main>section#phase7,main>section:has(#tv),main>section:has(#candles){grid-column:1/-1}
+h2{font-size:14px;margin:0 0 13px;letter-spacing:.65px;text-transform:uppercase;color:#d9e8fb;font-weight:850}h2:before{content:"";display:inline-block;width:3px;height:13px;border-radius:3px;background:linear-gradient(var(--cyan),var(--violet));margin-right:9px;vertical-align:-2px}h3{font-size:11px;margin:0 0 8px;color:#a9bdd5;letter-spacing:.5px;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.field label{display:block;color:#9eb2ca;font-size:11px;margin-bottom:6px;font-weight:700;letter-spacing:.25px}
+input,select,button{width:100%;border:1px solid #3b526f;border-radius:9px;background:#111e31;color:var(--txt);padding:10px 11px;font-size:13px;outline:none}input:focus,select:focus{border-color:#53c8ff;box-shadow:0 0 0 3px #53c8ff20}button{background:linear-gradient(105deg,#087cae,#2563a5);border:1px solid #398fc4;color:white;font-weight:800;margin-top:12px;letter-spacing:.2px;box-shadow:0 6px 16px #0579b533;cursor:pointer;transition:filter .15s,transform .15s}button:hover{filter:brightness(1.14);transform:translateY(-1px)}button:disabled{opacity:.5;cursor:wait;transform:none}button.secondary{background:linear-gradient(105deg,#374866,#293c59);border-color:#4a607e}
+.price{font-size:30px;font-weight:850;color:var(--green);font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.status{font-weight:850;font-size:17px}.pill{display:inline-block;padding:6px 10px;border-radius:7px;background:#1a2d45;color:#b6c8de;border:1px solid #334a67;font-size:11px;font-weight:750}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.metric{background:linear-gradient(145deg,#1a2b43,#142238);padding:11px;border-radius:10px;min-width:0;border:1px solid #2b405d;box-shadow:inset 0 1px #ffffff08}.metric strong{display:block;margin-top:5px;font-size:15px;color:#edf5ff;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 7px;border-bottom:1px solid #293e59;text-align:left;font-size:11px}th{color:#b5c8df;background:#14243a;position:sticky;top:0}tr:hover td{background:#ffffff06}.note{font-size:11px;color:#91a6c0;line-height:1.55}.setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.setup .metric strong{font-size:19px}iframe{width:100%;height:360px;border:1px solid #2c405b;border-radius:11px;background:#0b1422}
+@media(max-width:1050px){main{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:repeat(3,minmax(0,1fr))}main>.card{grid-column:span 1}main>section#engineeringRevision,main>section#phase7,main>section:has(#tv),main>section:has(#candles){grid-column:1/-1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.ticker-strip{top:54px;padding:7px;gap:6px}.ticker-card{display:block;padding:8px}.ticker-price{font-size:14px}.ticker-meta{font-size:9px;text-align:left;margin-top:4px}.fields{grid-template-columns:1fr 1fr}main{display:block;padding:9px}main>.card{margin:0 0 10px;padding:12px}header{padding:12px;display:block}h1{font-size:19px}.grid,.metrics,.setup{grid-template-columns:repeat(2,minmax(0,1fr))}iframe{height:270px}}
+
+
+/* Professional compact trading-terminal refinement */
+:root{--bg:#080d18;--panel:#111c2d;--panel2:#17263b;--line:#2b3d55;--txt:#e8eef8;--muted:#91a1b8;--cyan:#55b8e8;--green:#31c99a;--red:#f06b7e;--amber:#eab65b;--violet:#9b8cf2}
+body{font-size:12px;letter-spacing:0}
+header{padding:10px 20px;min-height:54px}h1{font-size:18px;letter-spacing:.2px}header p{font-size:9px}
+.ticker-strip{padding:8px 16px;gap:10px;top:50px}
+.ticker-card{padding:9px 12px;border-radius:11px;min-height:68px}
+.ticker-name{font-size:10px;letter-spacing:.8px}.ticker-price{font-size:clamp(17px,1.7vw,21px);font-weight:800}.ticker-meta{font-size:9px}
+.ticker-card[data-symbol="BTCUSD"]{background:linear-gradient(125deg,#30251b,#172235 75%);border-color:#80552e}
+.ticker-card[data-symbol="BTCUSD"] .ticker-name,.ticker-card[data-symbol="BTCUSD"] .ticker-price{color:#ffb45e}
+.ticker-card[data-symbol="BTCUSD"] .ticker-dot{background:#f7931a;box-shadow:0 0 9px #f7931a88}
+.ticker-card[data-symbol="ETHUSD"]{background:linear-gradient(125deg,#252044,#172235 75%);border-color:#6658a8}
+.ticker-card[data-symbol="ETHUSD"] .ticker-name,.ticker-card[data-symbol="ETHUSD"] .ticker-price{color:#b6a8ff}
+.ticker-card[data-symbol="ETHUSD"] .ticker-dot{background:#9b8cff;box-shadow:0 0 9px #9b8cff88}
+.ticker-card[data-symbol="XAUTUSD"]{background:linear-gradient(125deg,#332b17,#172235 75%);border-color:#88713a}
+.ticker-card[data-symbol="XAUTUSD"] .ticker-name,.ticker-card[data-symbol="XAUTUSD"] .ticker-price{color:#f2cf70}
+.ticker-card[data-symbol="XAUTUSD"] .ticker-dot{background:#e5bd55;box-shadow:0 0 9px #e5bd5588}
+#feedBanner{font-size:10px!important;padding:6px 16px!important}
+.desk-nav{position:sticky;top:118px;z-index:25;display:flex;gap:7px;align-items:center;overflow-x:auto;white-space:nowrap;padding:7px 16px;background:#0d1727ed;border-bottom:1px solid #25364d;backdrop-filter:blur(14px)}
+.desk-nav a{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid #344a66;border-radius:7px;background:#17263a;color:#c9d9ec;text-decoration:none;font-size:9px;font-weight:800;letter-spacing:.35px}.desk-nav a:hover{border-color:#61b9e8;color:#fff;background:#203650}
+main{padding:13px 16px;gap:11px}.card{padding:13px;border-radius:12px;box-shadow:0 7px 20px #02061155,inset 0 1px #ffffff08}
+h2{font-size:12px;margin-bottom:10px;letter-spacing:.5px}h3{font-size:10px}.grid{gap:8px}.fields{gap:8px}.field label{font-size:10px;margin-bottom:5px}
+input,select,button{font-size:12px;padding:8px 9px;border-radius:8px}button{margin-top:9px}.price{font-size:24px}.status{font-size:14px}.pill{font-size:10px;padding:5px 8px}
+.metrics{gap:7px}.metric{padding:8px;border-radius:8px}.metric strong{font-size:12px;margin-top:4px}.note{font-size:10px;line-height:1.45}.setup{gap:8px}.setup .metric strong{font-size:15px}td,th{padding:7px 6px;font-size:10px}
+@media(max-width:1050px){.desk-nav{top:108px}main{padding:10px;gap:9px}}
+@media(max-width:650px){.ticker-strip{top:47px}.desk-nav{top:103px;padding:6px 8px}.ticker-card{min-height:56px}.ticker-price{font-size:14px}.ticker-meta{font-size:8px}main{padding:8px}.card{padding:11px}}
+
+
+/* Executive desk layout: deliberate hierarchy, no orphaned footer or empty columns */
+:root{
+  --bg:#070d18;--panel:#111d30;--panel2:#182941;--line:#30445f;
+  --txt:#eaf1fb;--muted:#9aacc3;--cyan:#63c5f2;--green:#36d6a5;
+  --red:#ff7185;--amber:#f4c36a;--violet:#aa9cff;
+}
+body{background:radial-gradient(ellipse at 8% 0%,#1a3454 0,transparent 31%),radial-gradient(ellipse at 94% 7%,#28234b 0,transparent 26%),linear-gradient(150deg,#080f1c 0%,#0a1423 48%,#080f1b 100%);}
+header{min-height:56px;padding:10px 22px;background:linear-gradient(100deg,#101d31f5,#172944f2);border-bottom:1px solid #38506e;}
+h1{font-size:19px;letter-spacing:.15px;}header p{font-size:10px;letter-spacing:.8px;}
+.ticker-strip{padding:9px 18px;gap:12px;background:#0b1422f2;border-bottom:1px solid #2b405b;}
+.ticker-card{min-height:70px;padding:10px 15px;border-radius:12px;box-shadow:0 8px 22px #02061155,inset 0 1px #ffffff12;}
+.ticker-card[data-symbol="BTCUSD"]{background:linear-gradient(115deg,#342719 0%,#1a2637 78%);border-color:#9a6735;}
+.ticker-card[data-symbol="ETHUSD"]{background:linear-gradient(115deg,#29234b 0%,#1a2637 78%);border-color:#7668c2;}
+.ticker-card[data-symbol="XAUTUSD"]{background:linear-gradient(115deg,#3a3019 0%,#1a2637 78%);border-color:#a88b43;}
+.desk-nav{top:144px;padding:8px 18px;background:#0d1929f5;border-bottom:1px solid #30435d;}
+.desk-nav a{padding:7px 12px;border-radius:8px;background:linear-gradient(180deg,#1c2d45,#142338);border-color:#3b5270;font-size:10px;}
+main{width:100%;max-width:1920px;margin:0 auto;padding:14px 18px 26px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch;}
+main>.card{grid-column:span 6;min-width:0;padding:14px 15px;border-radius:13px;background:linear-gradient(145deg,#142238f5,#101b2df5);border:1px solid #30445f;box-shadow:0 9px 24px #02061155,inset 0 1px #ffffff0b;}
+/* Six operational tools occupy the first two complete rows. */
+#marketSettings,#liveMarketPrice,#tradePlanner,#alertPhase3,#tradeJournal,#manualCalculator{grid-column:span 4;}
+#marketSettings{border-top:2px solid #5dbce9;}
+#liveMarketPrice{border-top:2px solid #36d6a5;}
+#tradePlanner{border-top:2px solid #f0bd61;}
+#alertPhase3{border-top:2px solid #a18df4;}
+#tradeJournal{border-top:2px solid #55a9e8;}
+#manualCalculator{border-top:2px solid #d5b66b;}
+main>footer{grid-column:1/-1;order:100;margin:2px 0 0;padding:10px 14px;border:1px solid #2c405a;border-radius:9px;background:#101b2a;color:#91a4bc;}
+main>.card:not(#marketSettings):not(#liveMarketPrice):not(#tradePlanner):not(#alertPhase3):not(#tradeJournal):not(#manualCalculator){grid-column:span 6;}
+main>section:has(#tv),main>section:has(#candles),main>#engineeringRevision,main>#phase7{grid-column:1/-1!important;}
+.card h2{font-size:12px;letter-spacing:.75px;margin-bottom:12px;color:#e6effb;display:flex;align-items:center;gap:8px;}
+.card h2:before{width:3px;height:15px;margin:0;background:linear-gradient(180deg,#68d2f6,#9b8cff);}
+.grid,.setup{gap:9px;}
+.metric{background:linear-gradient(145deg,#1b2c44,#15243a);border:1px solid #314862;border-radius:9px;padding:9px 10px;}
+.metric strong{font-size:13px;color:#f1f6ff;}
+.setup .metric strong{font-size:16px;}
+.price{font-size:27px;letter-spacing:-.7px;}
+.status{font-size:14px;line-height:1.4;}
+input,select{min-height:36px;background:#0f1b2d;border-color:#405775;}
+button{min-height:36px;background:linear-gradient(105deg,#087fae,#2769ae);border-color:#3c9bd0;box-shadow:0 5px 14px #087fb033;}
+button.secondary{background:linear-gradient(105deg,#344b69,#263b57);border-color:#536b89;}
+.note{font-size:10px;line-height:1.5;color:#9aacc3;}
+table{border:1px solid #2e435e;border-radius:8px;overflow:hidden;}
+th{background:#1a2b43;color:#c8d9ed;}
+td,th{padding:8px 9px;}
+#feedBanner{background:linear-gradient(90deg,#12243a,#101a2b)!important;border-bottom-color:#344a66!important;}
+@media(min-width:1500px){main{gap:14px;padding-left:22px;padding-right:22px;}main>.card{padding:16px 17px;}#marketSettings,#liveMarketPrice,#tradePlanner,#alertPhase3,#tradeJournal,#manualCalculator{grid-column:span 4;}}
+@media(max-width:1100px){.desk-nav{top:136px;}main{grid-template-columns:repeat(2,minmax(0,1fr));}#marketSettings,#liveMarketPrice,#tradePlanner,#alertPhase3,#tradeJournal,#manualCalculator{grid-column:span 1;}main>.card:not(#marketSettings):not(#liveMarketPrice):not(#tradePlanner):not(#alertPhase3):not(#tradeJournal):not(#manualCalculator){grid-column:span 1;}main>section:has(#tv),main>section:has(#candles),main>#engineeringRevision,main>#phase7{grid-column:1/-1!important;}main>footer{grid-column:1/-1;}}
+@media(max-width:680px){main{display:grid;grid-template-columns:1fr;padding:9px;gap:9px;}#marketSettings,#liveMarketPrice,#tradePlanner,#alertPhase3,#tradeJournal,#manualCalculator,main>.card:not(#marketSettings):not(#liveMarketPrice):not(#tradePlanner):not(#alertPhase3):not(#tradeJournal):not(#manualCalculator){grid-column:1/-1;}main>footer{grid-column:1/-1;}.ticker-strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px;}.ticker-card{padding:8px 7px;min-height:58px}.ticker-meta{white-space:normal;font-size:8px}.ticker-price{font-size:clamp(12px,3vw,16px)}.desk-nav{top:104px;}}
+
+
+/* Balanced compact mode: preserve all sections while reducing visual and layout overhead */
+.card{padding:11px;border-radius:10px}.ticker-strip{gap:7px}.ticker-card{padding:7px 10px;min-height:54px}main{gap:9px;padding:10px 12px}.metric{padding:7px}.metrics{gap:6px}td,th{padding:6px 5px}
+@media(max-width:650px){.ticker-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.ticker-card{padding:6px}.ticker-name{font-size:9px}.ticker-meta{font-size:8px}.ticker-price{font-size:13px}}
 </style>
 </head>
 <body>
-<header><h1>SMC / ICT Dashboard</h1><p>BTCUSD &amp; ETHUSD · Market analysis and trade planning · Analysis only</p></header>
-<main>
-<section class="card">
+<header><h1>SMC / ICT Dashboard</h1><p>BTCUSD · ETHUSD · XAUTUSD  |  Delta Exchange India  |  Signal-only desk</p></header>
+<section aria-label="Live prices for all three markets" class="ticker-strip">
+<div class="ticker-card" data-symbol="BTCUSD"><div><div class="ticker-name"><span class="ticker-dot" id="dotBTCUSD"></span>BTCUSD</div><div class="ticker-price" id="topBTCUSD">—</div></div><div class="ticker-meta" id="timeBTCUSD">Waiting for feed</div></div>
+<div class="ticker-card" data-symbol="ETHUSD"><div><div class="ticker-name"><span class="ticker-dot" id="dotETHUSD"></span>ETHUSD</div><div class="ticker-price" id="topETHUSD">—</div></div><div class="ticker-meta" id="timeETHUSD">Waiting for feed</div></div>
+<div class="ticker-card" data-symbol="XAUTUSD"><div><div class="ticker-name"><span class="ticker-dot" id="dotXAUTUSD"></span>XAUTUSD</div><div class="ticker-price" id="topXAUTUSD">—</div></div><div class="ticker-meta" id="timeXAUTUSD">Waiting for feed</div></div>
+</section>
+<div id="feedBanner" style="padding:7px 18px;background:#111d2d;border-bottom:1px solid #2a3c56;color:#a9bdd5;font-size:11px;letter-spacing:.2px">MARKET DATA · Starting REST snapshots and WebSocket subscriptions…</div>
+<nav aria-label="Trading desk shortcuts" class="desk-nav"><a href="#marketSettings">SETTINGS</a><a href="#tradePlanner">SETUP PLANNER</a><a href="#alertPhase3">ALERTS · P3</a><a href="#tradeJournal">TRADE JOURNAL · P3</a><a href="#manualCalculator">MANUAL CALCULATOR</a><a href="#engineeringRevision">TESTING &amp; BACKTEST</a></nav><main>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<footer class="note">Educational analysis tool only. Not financial advice. Never treat an automatically generated level as a guaranteed signal. No order execution or exchange account connection.</footer>
+<section class="card" id="marketSettings">
 <h2>Market Settings</h2>
 <div class="grid">
-<div class="field"><label>Market</label><select id="symbol"><option>BTCUSD</option><option>ETHUSD</option></select></div>
-<div class="field"><label>Capital (₹)</label><input id="capital" type="number" min="1" value="25000"></div>
-<div class="field"><label>Risk per trade (%)</label><input id="riskPct" type="number" min="0.1" max="2" step="0.1" value="0.5"></div>
+<div class="field"><label>Market</label><select id="symbol"><option value="BTCUSD">BTCUSD · Bitcoin perpetual</option><option value="ETHUSD">ETHUSD · Ether perpetual</option><option value="XAUTUSD">XAUTUSD · Tether Gold perpetual</option></select></div>
+<div class="field"><label>Capital (₹)</label><input id="capital" min="1" type="number" value="25000"/></div>
+<div class="field"><label>Risk per trade (%)</label><input id="riskPct" max="2" min="0.1" step="0.1" type="number" value="0.5"/></div>
 <div class="field"><label>Chart timeframe</label><select id="tf"><option value="5m">5M</option><option value="15m">15M</option><option value="1h">1H</option><option value="4h">4H</option></select></div>
 </div>
 <button id="refresh">Refresh market data &amp; analysis</button>
 <p class="muted" id="connection">Waiting to connect…</p>
-</section>
-<section class="card"><h2>Delta Exchange Market Price</h2><div class="price" id="price">—</div><div class="muted" id="updated">No market data yet</div></section>
-<section class="card"><h2>SMC / ICT Market Context</h2>
+</section><section class="card" id="liveMarketPrice"><h2>Delta Exchange Market Price</h2><div class="price" id="price">—</div><div class="muted" id="updated">No market data yet</div><div class="pill" id="wsStatus">WebSocket: connecting…</div></section><section class="card" id="tradePlanner"><h2>Trade Setup Planner</h2>
+<div class="status warn" id="decision">WAIT — data/confirmation pending</div>
+<p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
+<div class="setup">
+<div class="metric"><span class="muted">Entry zone</span><strong id="entry">—</strong></div>
+<div class="metric"><span class="muted">Stop loss</span><strong id="sl">—</strong></div>
+<div class="metric"><span class="muted">Target 1 · 1:2</span><strong id="tp1">—</strong></div>
+<div class="metric"><span class="muted">Target 2 · 1:3</span><strong id="tp2">—</strong></div>
+<div class="metric"><span class="muted">Risk budget</span><strong id="riskMoney">₹125</strong></div>
+<div class="metric"><span class="muted">Position size (asset units)</span><strong id="qty">—</strong></div>
+</div>
+<p class="note">Entry/SL/Target কেবল তখনই প্রস্তাব করা হবে যখন সরল screening rules-এ দিক ও structure মেলে। এটি অর্ডার পাঠায় না। Contract multiplier, leverage, fees, funding ও slippage আলাদা করে যাচাই করতে হবে।</p>
+</section><section class="card" id="alertPhase3"><h2>Alerts · Phase 3</h2>
+<div class="grid">
+<div class="metric"><span class="muted">Alert mode</span><strong id="alertMode">Visual only</strong></div>
+<div class="metric"><span class="muted">Last alert</span><strong id="lastAlert">None</strong></div>
+</div>
+<button id="enableSound">Enable sound alerts</button>
+<button class="secondary" id="enableNotify">Enable browser notifications</button>
+<div class="note" id="alertFeed" style="margin-top:10px">No new candidate alerts. Alerts are generated only while this dashboard is open.</div>
+<p class="note">Alerts are candidate notifications from the current OHLC screening only. They are not trade instructions. Browser/page must remain open; push alerts when Chrome is closed are not included in this phase.</p>
+</section><section class="card" id="tradeJournal"><h2>Trade Journal · Phase 3</h2>
+<div class="grid">
+<div class="field"><label>Market</label><select id="jMarket"><option>BTCUSD</option><option>ETHUSD</option></select></div>
+<div class="field"><label>Side</label><select id="jSide"><option>LONG</option><option>SHORT</option></select></div>
+<div class="field"><label>Entry price</label><input id="jEntry" placeholder="Entry" step="any" type="number"/></div>
+<div class="field"><label>Exit price</label><input id="jExit" placeholder="Exit" step="any" type="number"/></div>
+<div class="field"><label>Stop loss</label><input id="jSL" placeholder="SL" step="any" type="number"/></div>
+<div class="field"><label>Risk amount (₹)</label><input id="jRisk" step="any" type="number" value="125"/></div>
+<div class="field"><label>Result</label><select id="jResult"><option>Win</option><option>Loss</option><option>Breakeven</option><option>Open</option></select></div>
+<div class="field"><label>Notes</label><input id="jNotes" placeholder="Setup / reason" type="text"/></div>
+</div>
+<button id="saveTrade">Save journal entry</button>
+<div class="grid" style="margin-top:12px">
+<div class="metric"><span class="muted">Recorded trades</span><strong id="jCount">0</strong></div>
+<div class="metric"><span class="muted">Win rate (closed)</span><strong id="jWinRate">—</strong></div>
+</div>
+<div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Date</th><th>Market</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th></tr></thead><tbody id="journalRows"><tr><td colspan="6">No journal entries yet</td></tr></tbody></table></div>
+<button class="secondary" id="clearJournal">Clear journal</button>
+<p class="note">Journal data is saved only in this browser on this device using local storage. Clearing browser data may erase it. P/L calculation is not included because contract multiplier, fees and settlement rules must be confirmed.</p>
+</section><section class="card" id="manualCalculator"><h2>Manual Trade Calculator</h2>
+<div class="grid">
+<div class="field"><label>Entry price</label><input id="manualEntry" placeholder="Entry" type="number"/></div>
+<div class="field"><label>Stop loss price</label><input id="manualSL" placeholder="Stop loss" type="number"/></div>
+</div>
+<button class="secondary" id="calcManual">Calculate manual risk &amp; targets</button>
+<div class="metrics" style="margin-top:12px">
+<div class="metric"><span class="muted">Risk amount</span><strong id="manualRisk">—</strong></div>
+<div class="metric"><span class="muted">1:2 target</span><strong id="manualTP2">—</strong></div>
+<div class="metric"><span class="muted">1:3 target</span><strong id="manualTP3">—</strong></div>
+<div class="metric"><span class="muted">Approx. units</span><strong id="manualQty">—</strong></div>
+</div>
+</section><section class="card"><h2>SMC / ICT Market Context</h2>
 <div class="metrics">
 <div class="metric"><span class="muted">Directional bias</span><strong id="bias">—</strong></div>
 <div class="metric"><span class="muted">Structure</span><strong id="structure">—</strong></div>
@@ -52,17 +203,14 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <div class="metric"><span class="muted">Data candles</span><strong id="count">—</strong></div>
 </div>
 <p class="note">এখানকার structure, sweep, FVG ও chop হলো OHLC-ভিত্তিক সরল screening estimate; institutional SMC/ICT confirmation নয়।</p>
-</section>
-
-<section class="card"><h2>Support &amp; Resistance Zones · 1H / 15M</h2>
+</section><section class="card"><h2>Support &amp; Resistance Zones · 1H / 15M</h2>
 <div class="grid">
 <div class="metric"><span class="muted">1H Support</span><strong id="s1h">—</strong><span class="note" id="s1hs">—</span></div>
 <div class="metric"><span class="muted">1H Resistance</span><strong id="r1h">—</strong><span class="note" id="r1hs">—</span></div>
 <div class="metric"><span class="muted">15M Support</span><strong id="s15">—</strong><span class="note" id="s15s">—</span></div>
 <div class="metric"><span class="muted">15M Resistance</span><strong id="r15">—</strong><span class="note" id="r15s">—</span></div>
 </div><p class="note">Zones are swing-based OHLC estimates, not guaranteed institutional levels. Fresh/Tested status is estimated from recent candle interactions.</p>
-</section>
-<section class="card"><h2>SMC / ICT Scanner · Phase 1</h2>
+</section><section class="card"><h2>SMC / ICT Scanner · Phase 1</h2>
 <div class="grid">
 <div class="metric"><span class="muted">15M Market Structure</span><strong id="st15">—</strong></div>
 <div class="metric"><span class="muted">5M Market Structure</span><strong id="st5">—</strong></div>
@@ -74,10 +222,7 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <div class="metric"><span class="muted">5M Liquidity / FVG</span><strong id="liq5">—</strong></div>
 </div>
 <p class="note">OB, CISD, BOS/CHOCH ও liquidity এখানে নিয়মভিত্তিক OHLC candidate screening। প্রকৃত ICT confirmation নয়। 5M ও 15M দুটোতেই aligned confirmation না থাকলে Entry হবে না।</p>
-</section>
-
-
-<section class="card"><h2>Multi-Timeframe Confirmation · Phase 2</h2>
+</section><section class="card"><h2>Multi-Timeframe Confirmation · Phase 2</h2>
 <div class="grid">
 <div class="metric"><span class="muted">4H Higher-Timeframe Bias</span><strong id="bias4h">—</strong><span class="note" id="bias4hn">—</span></div>
 <div class="metric"><span class="muted">1H Structure</span><strong id="struct1h">—</strong><span class="note" id="struct1hn">—</span></div>
@@ -87,10 +232,7 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <div class="metric"><span class="muted">Bearish Checklist</span><strong id="bearscore">0 / 6</strong></div>
 </div>
 <p class="note">এই Checklist-টি নিয়মভিত্তিক multi-timeframe screening। এটি backtested signal নয়। সব শর্ত না মিললে WAIT থাকবে।</p>
-</section>
-
-
-<section class="card"><h2>Validation &amp; Backtest · Phase 4</h2>
+</section><section class="card"><h2>Validation &amp; Backtest · Phase 4</h2>
 <div class="grid">
 <div class="metric"><span class="muted">Choppiness Index (14)</span><strong id="chop4">—</strong><span class="note" id="chop4n">—</span></div>
 <div class="metric"><span class="muted">1H BOS / CHOCH</span><strong id="event1h">—</strong></div>
@@ -108,14 +250,11 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 </div>
 <p class="note" id="btNote">Waiting for 15M candle history.</p>
 <p class="note">Phase 4 uses confirmed-pivot and candle-close screening proxies. Backtest is a simple historical simulation of a 20-candle range breakout with displacement, next-candle entry, 2R target and signal-candle stop. Same-candle SL/TP ambiguity is counted as SL first. It excludes fees, funding, slippage and contract multipliers; it is not a validated ICT strategy or a prediction of future performance.</p>
-</section>
-
-
-<section class="card"><h2>Advanced Historical Backtest · Phase 5</h2>
+</section><section class="card"><h2>Advanced Historical Backtest · Phase 5</h2>
 <p class="note">15M candle history ব্যবহার করে 500 বা 1000 candle-এর rule-based breakout/displacement simulation। এটি ICT strategy-এর প্রমাণ নয়; historical data-তে একটি নির্দিষ্ট proxy rule পরীক্ষা করে।</p>
 <div class="grid">
-<div class="field"><label>Historical candles</label><select id="btCount"><option value="500">500 candles</option><option value="1000" selected>1000 candles</option></select></div>
-<div class="field"><label>Estimated round-trip cost (%)</label><input id="btCost" type="number" min="0" max="2" step="0.01" value="0.10"></div>
+<div class="field"><label>Historical candles</label><select id="btCount"><option value="500">500 candles</option><option selected="" value="1000">1000 candles</option></select></div>
+<div class="field"><label>Estimated round-trip cost (%)</label><input id="btCost" max="2" min="0" step="0.01" type="number" value="0.10"/></div>
 </div>
 <button id="runAdvancedBT">Run 15M historical backtest</button>
 <p class="note" id="bt5Status">Backtest has not been run yet.</p>
@@ -137,14 +276,11 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <div class="metric"><span class="muted">Test net result</span><strong id="bt5TestNet">—</strong></div>
 </div>
 <p class="note">Assumptions: 20-candle breakout + displacement, next-candle open entry, signal-candle extreme as stop, 2R target, maximum 30-candle holding period. If SL and TP occur in the same candle, SL is counted first. Cost % is an editable estimate, not Delta's confirmed fee schedule. No leverage, funding, contract multiplier, spread model or market impact. Out-of-sample is chronological only; this is still a basic simulation, not proof of future profitability.</p>
-</section>
-
-
-<section class="card"><h2>Complete Multi-Timeframe Backtest · Phase 6</h2>
+</section><section class="card"><h2>Complete Multi-Timeframe Backtest · Phase 6</h2>
 <p class="note">4H bias → 1H structure → 15M setup/displacement → 5M closed-candle entry confirmation. Historical simulation only; candidate rules are transparent OHLC proxies, not institutional ICT verification.</p>
 <div class="grid">
-<div class="field"><label>15M candles to test</label><select id="mtfCount"><option value="500">500 candles</option><option value="1000" selected>1000 candles</option></select></div>
-<div class="field"><label>Estimated round-trip cost (%)</label><input id="mtfCost" type="number" min="0" max="2" step="0.01" value="0.10"></div>
+<div class="field"><label>15M candles to test</label><select id="mtfCount"><option value="500">500 candles</option><option selected="" value="1000">1000 candles</option></select></div>
+<div class="field"><label>Estimated round-trip cost (%)</label><input id="mtfCost" max="2" min="0" step="0.01" type="number" value="0.10"/></div>
 </div>
 <button id="runMTFBT">Run 4H → 1H → 15M → 5M backtest</button>
 <p class="note" id="mtfStatus">Phase 6 backtest has not been run yet.</p>
@@ -171,109 +307,76 @@ iframe{width:100%;height:390px;border:0;border-radius:10px}
 <h3 style="margin-top:16px">Trade-by-trade audit log</h3>
 <p class="note" id="mtfLogStatus">Run the Phase 6 backtest to populate entry, stop, target, exit reason and timeframe checks.</p>
 <div style="overflow-x:auto"><table><thead><tr><th># / Side</th><th>15M Signal</th><th>5M Entry</th><th>Stop</th><th>2R Target</th><th>Exit</th><th>Exit reason</th><th>Net R</th><th>4H / 1H / 15M / 5M</th></tr></thead><tbody id="mtfTradeLog"><tr><td colspan="9">No backtest log yet</td></tr></tbody></table></div>
-<p class="note">Rules: 4H swing bias and 1H confirmed swing break must agree; 15M must show a 20-candle range breakout with displacement, a recent opposite-side liquidity sweep and an order-block retest; 5M must show displacement, a close beyond its recent structure and a CISD-style candle-open reclaim; after the 15M close, a fully closed 5M candle must confirm direction with displacement and a close beyond its prior 5M range. Entry is at the next 5M open; stop is the 15M signal candle extreme; target is 2R; risk distance must not exceed 1.5 times the recent average 15M candle range; maximum holding period is 90 five-minute candles. Same-candle stop/target ambiguity counts as stop first. Fees are estimates; funding, slippage, spread, contract multiplier and liquidation are excluded. No future candles are used for confirmation. This is not proof of profitability or a live signal.</p>
-</section>
-
-
-<section class="card" id="phase7">
-<h2>Phase 7 · Conditional Trade Plans</h2>
-<p class="note">4H → 1H → 15M → 5M workflow. এখানে LONG/SHORT watch levels দেখা যাবে; এগুলো entry signal নয়। Final confirmation না এলে WAIT থাকবে।</p>
+<p class="note">Rules: 4H swing bias and 1H confirmed swing break must agree; 15M must show a 20-candle range breakout with displacement, a recent opposite-side liquidity sweep and an order-block retest; 15M order-block retest/rejection must occur after the OB origin and before the breakout signal; after the 15M close, a fully closed 5M candle must confirm direction with displacement, a close beyond its prior 5M range and a CISD-style candle-open reclaim. Entry is at the next 5M open; stop is the 15M signal candle extreme; target is 2R; risk distance must not exceed 1.5 times the recent average 15M candle range; maximum holding period is 90 five-minute candles. Same-candle stop/target ambiguity counts as stop first. Fees are estimates; funding, slippage, spread, contract multiplier and liquidation are excluded. No future candles are used for confirmation. This is not proof of profitability or a live signal.</p>
+</section><section class="card" id="engineeringRevision">
+<h2>Engineering Revision · Live lifecycle + 180-day validation</h2>
+<div class="fields">
+<div class="field"><label for="obVariant">Live OB retest variant</label><select id="obVariant"><option value="ORIGINAL_5M">Original · 5M OB retest</option><option selected="" value="REVISED_15M">Revised · 15M OB retest</option></select></div>
+<div class="field"><label for="btDays">Chronological test window</label><select id="btDays"><option selected="" value="180">180 days</option><option value="365">365 days</option></select></div>
+<div class="field"><label for="revCostPct">Round-trip cost estimate (%)</label><input id="revCostPct" max="2" min="0" step="0.01" type="number" value="0.06"/></div>
+</div>
+<button id="run180BT">Run selected-period 3-market dual-variant backtest</button>
+<p class="note" id="revStatus">Not run. Downloads 5M history for BTCUSD, ETHUSD and XAUTUSD in API-safe chunks, aggregates 15M/1H/4H, and reports chronological 70% development / 30% untouched OOS. XAUTUSD has separate metal-session data coverage.</p>
+<div class="metrics"><div class="metric"><span class="muted">BTC original OOS</span><strong id="btcOrigOOS">—</strong></div><div class="metric"><span class="muted">BTC revised OOS</span><strong id="btcRevOOS">—</strong></div><div class="metric"><span class="muted">ETH original OOS</span><strong id="ethOrigOOS">—</strong></div><div class="metric"><span class="muted">ETH revised OOS</span><strong id="ethRevOOS">—</strong></div><div class="metric"><span class="muted">XAUT original OOS</span><strong id="xautOrigOOS">—</strong></div><div class="metric"><span class="muted">XAUT revised OOS</span><strong id="xautRevOOS">—</strong></div></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Symbol</th><th>Variant</th><th>Dev trades</th><th>Dev WR</th><th>Dev Gross R</th><th>Dev Net R</th><th>OOS trades</th><th>OOS WR</th><th>OOS Gross R</th><th>OOS Net R</th><th>OOS PF</th><th>OOS Max DD</th></tr></thead><tbody id="revResults"><tr><td colspan="12">Run the selected-period test to populate results.</td></tr></tbody></table></div>
+<p class="note" id="revAudit">No 180-day results yet. OOS period is held out chronologically; no random shuffle. XAUTUSD is a Tether Gold perpetual, not spot XAUUSD; its market sessions and available history differ from BTC/ETH.</p>
+</section><section class="card" id="phase7">
+<h2>Phase 7 · Validated Live Signal Engine</h2>
+<p class="note">4H → 1H → 15M → 5M completed-candle validation. LONG/SHORT is shown only when every coded condition passes; otherwise WAIT.</p>
 <div class="grid">
- <div class="metric"><span class="muted">LONG watch status</span><strong id="p7LongStatus">Waiting for data</strong><div class="note" id="p7LongWhy">—</div></div>
- <div class="metric"><span class="muted">SHORT watch status</span><strong id="p7ShortStatus">Waiting for data</strong><div class="note" id="p7ShortWhy">—</div></div>
- <div class="metric"><span class="muted">LONG entry zone</span><strong id="p7LongEntry">—</strong></div>
- <div class="metric"><span class="muted">LONG stop / targets</span><strong id="p7LongRisk">—</strong><div class="note" id="p7LongTargets">—</div></div>
- <div class="metric"><span class="muted">SHORT entry zone</span><strong id="p7ShortEntry">—</strong></div>
- <div class="metric"><span class="muted">SHORT stop / targets</span><strong id="p7ShortRisk">—</strong><div class="note" id="p7ShortTargets">—</div></div>
+<div class="metric"><span class="muted">LONG watch status</span><strong id="p7LongStatus">Waiting for data</strong><div class="note" id="p7LongWhy">—</div></div>
+<div class="metric"><span class="muted">SHORT watch status</span><strong id="p7ShortStatus">Waiting for data</strong><div class="note" id="p7ShortWhy">—</div></div>
+<div class="metric"><span class="muted">LONG entry zone</span><strong id="p7LongEntry">—</strong></div>
+<div class="metric"><span class="muted">LONG stop / targets</span><strong id="p7LongRisk">—</strong><div class="note" id="p7LongTargets">—</div></div>
+<div class="metric"><span class="muted">SHORT entry zone</span><strong id="p7ShortEntry">—</strong></div>
+<div class="metric"><span class="muted">SHORT stop / targets</span><strong id="p7ShortRisk">—</strong><div class="note" id="p7ShortTargets">—</div></div>
 </div>
 <p class="note" id="p7Checklist">4H / 1H / 15M / 5M checks pending.</p>
-<p class="note">Levels are OHLC-derived planning estimates. Not validated ICT signals. Verify contract multiplier, fees, slippage and liquidation risk independently. No order is placed.</p>
-</section>
-
-<section class="card"><h2>Trade Setup Planner</h2>
-<div class="status warn" id="decision">WAIT — data/confirmation pending</div>
-<p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
-<div class="setup">
-<div class="metric"><span class="muted">Entry zone</span><strong id="entry">—</strong></div>
-<div class="metric"><span class="muted">Stop loss</span><strong id="sl">—</strong></div>
-<div class="metric"><span class="muted">Target 1 · 1:2</span><strong id="tp1">—</strong></div>
-<div class="metric"><span class="muted">Target 2 · 1:3</span><strong id="tp2">—</strong></div>
-<div class="metric"><span class="muted">Risk budget</span><strong id="riskMoney">₹125</strong></div>
-<div class="metric"><span class="muted">Position size (asset units)</span><strong id="qty">—</strong></div>
-</div>
-<p class="note">Entry/SL/Target কেবল তখনই প্রস্তাব করা হবে যখন সরল screening rules-এ দিক ও structure মেলে। এটি অর্ডার পাঠায় না। Contract multiplier, leverage, fees, funding ও slippage আলাদা করে যাচাই করতে হবে।</p>
-</section>
-
-<section class="card"><h2>Alerts · Phase 3</h2>
-<div class="grid">
-<div class="metric"><span class="muted">Alert mode</span><strong id="alertMode">Visual only</strong></div>
-<div class="metric"><span class="muted">Last alert</span><strong id="lastAlert">None</strong></div>
-</div>
-<button id="enableSound">Enable sound alerts</button>
-<button id="enableNotify" class="secondary">Enable browser notifications</button>
-<div id="alertFeed" class="note" style="margin-top:10px">No new candidate alerts. Alerts are generated only while this dashboard is open.</div>
-<p class="note">Alerts are candidate notifications from the current OHLC screening only. They are not trade instructions. Browser/page must remain open; push alerts when Chrome is closed are not included in this phase.</p>
-</section>
-<section class="card"><h2>Trade Journal · Phase 3</h2>
-<div class="grid">
-<div class="field"><label>Market</label><select id="jMarket"><option>BTCUSD</option><option>ETHUSD</option></select></div>
-<div class="field"><label>Side</label><select id="jSide"><option>LONG</option><option>SHORT</option></select></div>
-<div class="field"><label>Entry price</label><input id="jEntry" type="number" step="any" placeholder="Entry"></div>
-<div class="field"><label>Exit price</label><input id="jExit" type="number" step="any" placeholder="Exit"></div>
-<div class="field"><label>Stop loss</label><input id="jSL" type="number" step="any" placeholder="SL"></div>
-<div class="field"><label>Risk amount (₹)</label><input id="jRisk" type="number" step="any" value="125"></div>
-<div class="field"><label>Result</label><select id="jResult"><option>Win</option><option>Loss</option><option>Breakeven</option><option>Open</option></select></div>
-<div class="field"><label>Notes</label><input id="jNotes" type="text" placeholder="Setup / reason"></div>
-</div>
-<button id="saveTrade">Save journal entry</button>
-<div class="grid" style="margin-top:12px">
-<div class="metric"><span class="muted">Recorded trades</span><strong id="jCount">0</strong></div>
-<div class="metric"><span class="muted">Win rate (closed)</span><strong id="jWinRate">—</strong></div>
-</div>
-<div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Date</th><th>Market</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th></tr></thead><tbody id="journalRows"><tr><td colspan="6">No journal entries yet</td></tr></tbody></table></div>
-<button id="clearJournal" class="secondary">Clear journal</button>
-<p class="note">Journal data is saved only in this browser on this device using local storage. Clearing browser data may erase it. P/L calculation is not included because contract multiplier, fees and settlement rules must be confirmed.</p>
-</section>
-
-<section class="card"><h2>Manual Trade Calculator</h2>
-<div class="grid">
-<div class="field"><label>Entry price</label><input id="manualEntry" type="number" placeholder="Entry"></div>
-<div class="field"><label>Stop loss price</label><input id="manualSL" type="number" placeholder="Stop loss"></div>
-</div>
-<button class="secondary" id="calcManual">Calculate manual risk &amp; targets</button>
-<div class="metrics" style="margin-top:12px">
-<div class="metric"><span class="muted">Risk amount</span><strong id="manualRisk">—</strong></div>
-<div class="metric"><span class="muted">1:2 target</span><strong id="manualTP2">—</strong></div>
-<div class="metric"><span class="muted">1:3 target</span><strong id="manualTP3">—</strong></div>
-<div class="metric"><span class="muted">Approx. units</span><strong id="manualQty">—</strong></div>
-</div>
-</section>
-<section class="card"><h2>Live TradingView Chart</h2><div id="tv"></div><p class="note">Chart is provided by TradingView. Market price and analysis data are requested from Delta Exchange public endpoints.</p></section>
-<section class="card"><h2>Recent OHLC Candles</h2><div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="candles"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section>
-<footer class="note">Educational analysis tool only. Not financial advice. Never treat an automatically generated level as a guaranteed signal. No order execution or exchange account connection.</footer>
-</main>
+<div class="metric" style="margin-top:10px"><strong>Live signal validation audit</strong><div class="note" id="p7Audit">Waiting for completed candle data.</div></div>
+<p class="note">Signal approval requires completed 4H, 1H, 15M and 5M candles plus the explicit setup checks. All SMC/ICT labels remain OHLC proxies, not institutional order-flow confirmation. No order is placed.</p>
+</section><section class="card"><h2>Live TradingView Chart</h2><div id="tv"></div><p class="note">Chart is provided by TradingView. Market price and analysis data are requested from Delta Exchange public endpoints.</p></section><section class="card"><h2>Recent OHLC Candles</h2><div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="candles"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
-let currentPrice=null, lastCandles=[];
+let currentPrice=null, lastCandles=[], currentSignal=null, loadInProgress=false, lastSignalAlertKey='';
+let marketSocket=null, socketRetry=0, socketHeartbeat=null, socketLastMessage=0, socketSymbol='';
 const endpoints='https://api.india.delta.exchange';
 function fmt(n){return Number.isFinite(n)?n.toLocaleString('en-IN',{maximumFractionDigits:2}):'—'}
 function set(id,v){$(id).textContent=v}
 function symbol(){return $('symbol').value}
 function timeframe(){return $('tf').value}
 function resolution(tf){return {'5m':'5m','15m':'15m','1h':'1h','4h':'4h'}[tf]}
-function tvSymbol(){return symbol()==='BTCUSD'?'BTCUSD':'ETHUSD'}
+function tvSymbol(){return symbol()==='BTCUSD'?'BTCUSD':symbol()==='ETHUSD'?'ETHUSD':'XAUTUSD'}
 function renderTV(){
- const s=symbol()==='BTCUSD'?'BTCUSD.P':'ETHUSD.P';
+ const s=symbol()==='BTCUSD'?'BTCUSD.P':symbol()==='ETHUSD'?'ETHUSD.P':'XAUTUSD';
  $('tv').innerHTML='<iframe title="TradingView chart" src="https://s.tradingview.com/widgetembed/?symbol=DELTAIN%3A'+s+'&interval='+({'5m':'5','15m':'15','1h':'60','4h':'240'}[timeframe()])+'&hidesidetoolbar=1&symboledit=1&saveimage=0&toolbarbg=%230d1d35&theme=dark&style=1&timezone=Asia%2FKolkata&withdateranges=1&hideideas=1"></iframe>';
 }
-async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function getJSON(url){let r;try{r=await fetch(url,{cache:'no-store',mode:'cors',signal:AbortSignal.timeout(12000)})}catch(e){throw Error('REST network/CORS/timeout: '+e.message+' · '+url)}if(!r.ok)throw Error('HTTP '+r.status+' · '+url);let j;try{j=await r.json()}catch(e){throw Error('Invalid JSON response: '+e.message)}return j}
 
+function candleSeconds(tf){return {'5m':300,'15m':900,'1h':3600,'4h':14400}[tf]||0;}
+function validCandle(c){
+ return c&&[c.time,c.open,c.high,c.low,c.close].every(v=>Number.isFinite(Number(v)))&&
+  Number(c.high)>=Number(c.low)&&Number(c.high)>=Math.max(Number(c.open),Number(c.close))&&
+  Number(c.low)<=Math.min(Number(c.open),Number(c.close));
+}
+function closedCandles(cs,tf,nowSec=Math.floor(Date.now()/1000)){
+ const sec=candleSeconds(tf);
+ if(!sec||!Array.isArray(cs))return [];
+ const unique=new Map();
+ cs.filter(validCandle).forEach(c=>{const t=Number(c.time);if(t+sec<=nowSec)unique.set(t,c)});
+ return Array.from(unique.values()).sort((a,b)=>Number(a.time)-Number(b.time));
+}
 async function fetchTF(tf){
- const end=Math.floor(Date.now()/1000), secs={'5m':300,'15m':900,'1h':3600,'4h':14400}[tf];
- const url=endpoints+'/v2/history/candles?resolution='+tf+'&symbol='+encodeURIComponent(symbol())+'&start='+(end-secs*120)+'&end='+end;
+ const end=Math.floor(Date.now()/1000),secs=candleSeconds(tf);
+ const url=endpoints+'/v2/history/candles?resolution='+tf+'&symbol='+encodeURIComponent(symbol())+'&start='+(end-secs*125)+'&end='+end;
  const x=await getJSON(url);
- if(!x.success||!Array.isArray(x.result)||x.result.length<25) throw Error(tf+' candles unavailable');
- return x.result.slice().sort((a,b)=>a.time-b.time);
+ if(!x.success||!Array.isArray(x.result))throw Error(tf+' candles unavailable');
+ const raw=x.result.filter(validCandle).sort((a,b)=>Number(a.time)-Number(b.time));
+ const result=closedCandles(raw,tf);
+ const now=Math.floor(Date.now()/1000),sec=candleSeconds(tf);
+ const forming=raw.filter(c=>Number(c.time)<=now&&Number(c.time)+sec>now).slice(-1)[0];
+ if(forming){result.liveOpen=Number(forming.open);result.liveTime=Number(forming.time);}
+ if(result.length<25)throw Error(tf+' closed candles unavailable ('+result.length+')');
+ return result;
 }
 function zoneInfo(cs,side){
  const data=cs.slice(-60), piv=[];
@@ -489,30 +592,35 @@ function renderPhase4(h1,m15,m5){
 }
 
 async function load(){
+ if(loadInProgress)return;
+ loadInProgress=true;
  set('connection','Connecting to Delta public market data…');
  try{
-  const t=await getJSON(endpoints+'/v2/tickers/'+encodeURIComponent(symbol()));
-const tick=Array.isArray(t.result)?t.result.find(x=>x.symbol===symbol()):t.result;
-if(!tick)throw Error('Ticker not found for '+symbol());
-  
+  const selectedSymbol=symbol();
+  const t=await getJSON(endpoints+'/v2/tickers/'+encodeURIComponent(selectedSymbol));
+  if(selectedSymbol!==symbol())return;
+  const tick=Array.isArray(t.result)?t.result.find(x=>x.symbol===selectedSymbol):t.result;
+  if(!tick)throw Error('Ticker not found for '+selectedSymbol);
   currentPrice=Number(tick.close);
   if(!Number.isFinite(currentPrice))throw Error('Price unavailable');
   set('price','$'+fmt(currentPrice));set('updated','Delta public ticker · Updated '+new Date().toLocaleTimeString());
-  const end=Math.floor(Date.now()/1000), secs={'5m':300,'15m':900,'1h':3600,'4h':14400}[timeframe()];
-  const url=endpoints+'/v2/history/candles?resolution='+resolution(timeframe())+'&symbol='+encodeURIComponent(symbol())+'&start='+(end-secs*120)+'&end='+end;
-  const c=await getJSON(url);
-  if(!c.success||!Array.isArray(c.result)||!c.result.length)throw Error('Candle history unavailable');
-  lastCandles=c.result.slice().sort((a,b)=>a.time-b.time);
-  analyse(lastCandles);
-  drawCandles(lastCandles);
   const [h4,h1,m15,m5]=await Promise.all([fetchTF('4h'),fetchTF('1h'),fetchTF('15m'),fetchTF('5m')]);
+  if(selectedSymbol!==symbol())return;
+  const selectedTf=timeframe();
+  lastCandles=selectedTf==='4h'?h4:selectedTf==='1h'?h1:selectedTf==='15m'?m15:m5;
+  analyse(lastCandles);drawCandles(lastCandles);
   analysePhase1(h1,m15,m5);
   multiTF(h4,h1,m15,m5);
   renderPhase7(h4,h1,m15,m5);
   renderPhase4(h1,m15,m5);
-  set('connection','Connected · refreshed '+new Date().toLocaleTimeString()+' · Multi-timeframe scan ready');
-  if(!lastAlertSignature)lastAlertSignature=alertSnapshot();
- }catch(e){set('connection','Data unavailable: '+e.message+' · Please retry');set('decision','WAIT — no reliable data');set('reason','লাইভ ডেটা পাওয়া যাচ্ছে না। ডেটা ছাড়া কোনো ট্রেড সেটআপ নয়।');}
+  set('connection','Connected · '+selectedSymbol+' · completed candles only · refreshed '+new Date().toLocaleTimeString());
+  checkCandidateAlerts();
+ }catch(e){
+  currentSignal=null;
+  set('connection','Candle/history data unavailable: '+e.message+' · Live ticker WebSocket may still be active; check WebSocket status above.');
+  set('decision','WAIT — no reliable data');set('reason','লাইভ ডেটা পাওয়া যাচ্ছে না। ডেটা ছাড়া কোনো ট্রেড সেটআপ নয়।');
+  set('p7Checklist','Signal validation unavailable: '+e.message);set('p7Audit','No signal: reliable completed candle data unavailable.');
+ }finally{loadInProgress=false;}
 }
 function drawCandles(cs){
  $('candles').innerHTML=cs.slice(-12).reverse().map(c=>'<tr><td>'+new Date(c.time*1000).toLocaleTimeString()+'</td><td>'+fmt(+c.open)+'</td><td>'+fmt(+c.high)+'</td><td>'+fmt(+c.low)+'</td><td>'+fmt(+c.close)+'</td><td>'+fmt(+c.volume)+'</td></tr>').join('');
@@ -520,7 +628,7 @@ function drawCandles(cs){
 }
 
 function phase7Plan(cs,side){
- const d=cs.filter(c=>[c.open,c.high,c.low,c.close].every(v=>Number.isFinite(+v))).slice(-40);
+ const d=closedCandles(cs, '15m').slice(-40);
  if(d.length<25)return null;
  const last=d[d.length-1],prior=d.slice(-21,-1);
  const hi=Math.max(...prior.map(c=>+c.high)),lo=Math.min(...prior.map(c=>+c.low));
@@ -528,43 +636,78 @@ function phase7Plan(cs,side){
  if(!(atr>0&&hi>lo))return null;
  const entry=side==='LONG'?hi:lo;
  const stop=side==='LONG'?Math.min(...d.slice(-10).map(c=>+c.low)):Math.max(...d.slice(-10).map(c=>+c.high));
- const risk=Math.abs(entry-stop);
+ const risk=Math.abs(entry-stop),price=+last.close;
  if(!(risk>0&&risk<=atr*8))return null;
- const price=+last.close,near=Math.abs(price-entry)<=atr*1.25;
- const crossed=side==='LONG'?price>entry:price<entry;
- const status=crossed?'Breakout candidate · wait 5M close':near?'SETUP FORMING · near level':'WAITING FOR price to approach';
- const directionOK=side==='LONG'?price>=lo:price<=hi;
+ const near=Math.abs(price-entry)<=atr*1.25,crossed=side==='LONG'?price>entry:price<entry;
  return {entry,stop,tp1:entry+(side==='LONG'?1:-1)*risk*2,tp2:entry+(side==='LONG'?1:-1)*risk*3,
-  status,near,crossed,price,atr,directionOK};
+  near,crossed,price,atr,signalTime:+last.time};
+}
+function firstIndexAtOrAfter(cs,time){let lo=0,hi=cs.length;while(lo<hi){const m=(lo+hi)>>1;if(+cs[m].time<time)lo=m+1;else hi=m;}return lo;}
+function validateLiveSignal(h4,h1,m15,m5,side){
+ const checks=[],fail=[];
+ const add=(name,ok,detail)=>{checks.push({name,ok:!!ok,detail});if(!ok)fail.push(name);};
+ const b4=htfBias(h4),s1=breakState(h1);
+ add('4H directional bias',b4.dir===(side==='LONG'?'Bullish':'Bearish'),b4.dir);
+ add('1H structure break',s1.dir===(side==='LONG'?'Bullish':'Bearish'),s1.label);
+ const sigIndex=m15.length-1,setup=rangeBreakSignal(m15,sigIndex);
+ add('15M breakout + displacement',!!setup&&setup.side===side,setup?setup.side+' displacement':'No qualifying 20-candle breakout');
+ const sweep=findLiquiditySweep(m15,sigIndex,side);
+ add('15M recent opposite-side liquidity sweep',!!sweep,sweep?'Sweep at '+new Date(+m15[sweep.index].time*1000).toLocaleString():'No recent qualifying sweep');
+ const ob=findOrderBlock(m15,sigIndex,side);
+ add('15M opposite-candle OB origin',!!ob,ob?'Origin '+new Date(+m15[ob.index].time*1000).toLocaleString():'No opposite candle in preceding 8 bars');
+ const obRetest=ob?retestAndReject15m(m15,sigIndex,ob,side):-1;
+ add('15M OB retest + rejection',obRetest>=0,obRetest>=0?'Retest '+new Date(+m15[obRetest].time*1000).toLocaleString():'No valid post-origin 15M retest before breakout');
+ const closeTime=+m15[sigIndex].time+900;
+ const from=firstIndexAtOrAfter(m5,closeTime),to=Math.min(m5.length-1,firstIndexAtOrAfter(m5,closeTime+30*60)-1);
+ let confirm=-1;
+ // Live actionable confirmation must be the newest completed 5M candle; older confirmations are stale.
+ const latest5=m5.length-1;
+ if(setup&&sweep&&ob&&obRetest>=0&&latest5>=from&&latest5<=to&&latest5>=20){
+  const conf=rangeBreakSignal(m5,latest5);
+  if(conf&&conf.side===side&&cisdChochProxy(m5,latest5,side))confirm=latest5;
+ }
+ add('5M displacement + BOS/CISD',confirm>=0,confirm>=0?'Latest completed 5M candle confirmed at '+new Date(+m5[confirm].time*1000).toLocaleTimeString():'Latest completed 5M candle has no fresh post-setup confirmation');
+ let plan=phase7Plan(m15,side),entry=null,stop=null,tp1=null,tp2=null,risk=null;
+ if(confirm>=0&&Number.isFinite(m5.liveOpen)&&plan){
+  entry=Number(m5.liveOpen);stop=setup.stop;risk=Math.abs(entry-stop);
+  const avg15=m15.slice(-14).reduce((a,c)=>a+(+c.high-+c.low),0)/14;
+  const validRisk=risk>0&&avg15>0&&risk<=avg15*1.5;
+  add('Risk distance <= 1.5 × avg 15M range',validRisk,validRisk?'Risk '+fmt(risk)+' · Avg range '+fmt(avg15):'Invalid or oversized stop distance');
+  if(validRisk){tp1=entry+(side==='LONG'?1:-1)*risk*2;tp2=entry+(side==='LONG'?1:-1)*risk*3;}
+ }else add('Next 5M entry open available',false,'A live forming 5M candle open is required after the latest closed confirmation; otherwise the entry would be stale.');
+ const passed=checks.every(x=>x.ok);
+ return {side,passed,checks,fail,plan,entry:passed?entry:null,stop:passed?stop:null,tp1:passed?tp1:null,tp2:passed?tp2:null,
+  confirmTime:confirm>=0?+m5[confirm].time:null,signalTime:+m15[sigIndex].time};
 }
 function renderPhase7(h4,h1,m15,m5){
- const L=phase7Plan(m15,'LONG'),S=phase7Plan(m15,'SHORT');
- const f=(v)=>v==null?'—':fmt(v);
- const show=(prefix,p)=>{
-  set('p7'+prefix+'Status',p?p.status:'Insufficient candle data');
-  set('p7'+prefix+'Why',p?(p.near?'Price is near the 15M reference level. Wait for closed 5M confirmation.':'Reference level is not yet near current price.'):'Need more 15M candles.');
-  set('p7'+prefix+'Entry',p?f(p.entry- p.atr*.12)+' – '+f(p.entry+p.atr*.12):'—');
-  set('p7'+prefix+'Risk',p?'SL '+f(p.stop):'—');
-  set('p7'+prefix+'Targets',p?'TP1 '+f(p.tp1)+' · TP2 '+f(p.tp2):'—');
+ const L=validateLiveSignal(h4,h1,m15,m5,'LONG'),S=validateLiveSignal(h4,h1,m15,m5,'SHORT');
+ const f=v=>v==null?'—':fmt(v);
+ const show=(prefix,x)=>{
+  const p=x.plan;
+  set('p7'+prefix+'Status',x.passed?'CONFIRMED '+x.side:p?'WAIT — '+x.fail.length+' checks failed':'WAIT — insufficient data');
+  set('p7'+prefix+'Why',x.passed?'All required timeframe and risk checks passed.':x.fail.join(' · '));
+  set('p7'+prefix+'Entry',x.passed?f(x.entry):p?f(p.entry-p.atr*.12)+' – '+f(p.entry+p.atr*.12)+' (watch only)':'—');
+  set('p7'+prefix+'Risk',x.passed?'SL '+f(x.stop):p?'Indicative SL '+f(p.stop):'—');
+  set('p7'+prefix+'Targets',x.passed?'TP1 '+f(x.tp1)+' · TP2 '+f(x.tp2):p?'Indicative TP1 '+f(p.tp1)+' · TP2 '+f(p.tp2):'—');
  };
  show('Long',L);show('Short',S);
- const b4=htfBias(h4),s1=breakState(h1),s15=breakState(m15),s5=breakState(m5);
- const checks='4H: '+b4.dir+' · 1H: '+s1.label+' · 15M: '+s15.label+' · 5M: '+s5.label;
- set('p7Checklist',checks+'. Final trade entry remains WAIT until all timeframes align and a fully closed 5M candle confirms.');
- // Keep main planner populated with the nearest conditional plan, but never label it as an entry.
- const candidates=[L,S].filter(Boolean).sort((a,b)=>Math.abs(a.price-a.entry)-Math.abs(b.price-b.entry));
- const p=candidates[0],side=p===L?'LONG':'SHORT';
- if(p){
-  set('entry',f(p.entry-p.atr*.12)+' – '+f(p.entry+p.atr*.12));
-  set('sl',f(p.stop));set('tp1',f(p.tp1));set('tp2',f(p.tp2));set('qty','—');
-  set('decision','WAIT — conditional '+side+' watch plan');$('decision').className='status warn';
-  set('reason','এটি সম্ভাব্য planning zone মাত্র। 4H bias, 1H structure, 15M setup এবং 5M closed-candle confirmation একদিকে না মিললে Entry নয়।');
+ const chosen=L.passed?L:S.passed?S:null;
+ currentSignal=chosen?{...chosen,symbol:symbol(),status:'CONFIRMED'}:null;
+ const summary=x=>x.side+': '+x.checks.filter(c=>c.ok).length+'/'+x.checks.length+' passed; failed: '+(x.fail.join(', ')||'none');
+ set('p7Checklist',summary(L)+' · '+summary(S));
+ set('p7Audit',[...L.checks.map(c=>'LONG · '+c.name+': '+(c.ok?'PASS':'FAIL')+' — '+c.detail),...S.checks.map(c=>'SHORT · '+c.name+': '+(c.ok?'PASS':'FAIL')+' — '+c.detail)].join('\n'));
+ if(chosen){
+  set('entry',f(chosen.entry));set('sl',f(chosen.stop));set('tp1',f(chosen.tp1));set('tp2',f(chosen.tp2));
+  const riskMoney=Number($('capital').value)*Number($('riskPct').value)/100;
+  set('riskMoney','₹'+fmt(riskMoney));set('qty',chosen.entry&&chosen.stop?fmt(riskMoney/Math.abs(chosen.entry-chosen.stop)):'—');
+  set('decision','CONFIRMED '+chosen.side+' — signal only');$('decision').className='status good';
+  set('reason','All coded OHLC-proxy checks passed on completed candles. Verify contract multiplier, fees, funding, slippage and execution independently. No order is placed.');
  }else{
   ['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));
-  set('decision','WAIT — insufficient data');$('decision').className='status warn';
+  set('decision','WAIT — no fully validated signal');$('decision').className='status warn';
+  set('reason','At least one mandatory 4H/1H/15M/5M condition failed. Review the Phase 7 audit for exact rejection reasons.');
  }
 }
-
 function analyse(cs){
  const b=cs.filter(c=>[c.open,c.high,c.low,c.close].every(x=>Number.isFinite(+x)));
  if(b.length<30)throw Error('Not enough candles');
@@ -597,7 +740,7 @@ function analyse(cs){
 }
 function updateRisk(){const r=Number($('capital').value)*Number($('riskPct').value)/100;set('riskMoney','₹'+fmt(r))}
 $('refresh').addEventListener('click',()=>{renderTV();load()});
-$('symbol').addEventListener('change',()=>{renderTV();load()});
+$('symbol').addEventListener('change',()=>{REV.bars=[];REV.active=null;REV.arrays={'5m':[],'15m':[],'1h':[],'4h':[]};REV.seeded=false;REV.lastClosed5m=0;REV.lastEval5m=0;REV.states={LONG:null,SHORT:null};REV.lastProcessed15m=0;REV.lastBid=null;REV.lastAsk=null;REV.lastPrice=null;REV.lastPriceAt=0;REV.recovering=false;REV.pendingIncoming=null;renderTV();startMarketSocket();load()});
 $('tf').addEventListener('change',()=>{renderTV();load()});
 $('capital').addEventListener('input',updateRisk);$('riskPct').addEventListener('input',updateRisk);
 $('calcManual').addEventListener('click',()=>{
@@ -623,12 +766,11 @@ function addAlert(message){
  if('Notification' in window && Notification.permission==='granted'){try{new Notification('SMC/ICT candidate alert',{body:message})}catch(e){}}
 }
 function checkCandidateAlerts(){
- const vals=alertSnapshot();if(!vals.replace(/\|/g,''))return;
- if(!lastAlertSignature){lastAlertSignature=vals;return}
- if(vals===lastAlertSignature)return;
- lastAlertSignature=vals;
- const hits=vals.split('|').filter(v=>/candidate|sweep|FVG/i.test(v)&&!/No |not detected|No clear/i.test(v));
- if(hits.length)addAlert(hits.slice(0,3).join(' · '));
+ if(!currentSignal||currentSignal.status!=='CONFIRMED')return;
+ const key=[currentSignal.symbol,currentSignal.side,currentSignal.signalTime,currentSignal.confirmTime].join('|');
+ if(key===lastSignalAlertKey)return;
+ lastSignalAlertKey=key;
+ addAlert(currentSignal.symbol+' '+currentSignal.side+' CONFIRMED · all coded MTF checks passed · entry '+fmt(currentSignal.entry)+' · SL '+fmt(currentSignal.stop)+' · TP1 '+fmt(currentSignal.tp1));
 }
 $('enableSound').addEventListener('click',async()=>{
  try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();soundOn=true;set('alertMode','Sound + visual');$('enableSound').textContent='Sound alerts enabled';playAlertTone()}catch(e){set('alertMode','Visual only · sound unavailable')}
@@ -671,7 +813,7 @@ async function fetchHistorical15m(target){
   end=start;remaining-=take;calls++;
   if(calls%3===0)await new Promise(resolve=>setTimeout(resolve,180));
  }
- return Array.from(all.values()).sort((a,b)=>+a.time-+b.time).slice(-target);
+ return closedCandles(Array.from(all.values()),tf).slice(-target);
 }
 function simulateAdvanced(cs,costPct){
  const trades=[];let i=20;
@@ -763,7 +905,7 @@ async function fetchHistoricalTF(tf,target){
   end=start;remaining-=take;calls++;
   if(calls%3===0)await new Promise(resolve=>setTimeout(resolve,160));
  }
- return Array.from(all.values()).sort((a,b)=>+a.time-+b.time).slice(-target);
+ return closedCandles(Array.from(all.values()),tf).slice(-target);
 }
 function lastClosedAt(cs,tf,cutoff){
  const sec={'5m':300,'15m':900,'1h':3600,'4h':14400}[tf];
@@ -800,14 +942,28 @@ function findLiquiditySweep(cs,idx,side){
  return null;
 }
 function findOrderBlock(cs,idx,side){
+ // Candidate origin is the most recent opposite-colour candle before the displacement signal.
+ // Use the full candle range as the zone; this remains an OHLC proxy, not institutional OB proof.
  for(let j=idx-1;j>=Math.max(0,idx-8);j--){
-  const c=cs[j],bull=+c.close>+c.open;
-  if((side==='LONG'&&!bull)||(side==='SHORT'&&bull))return {index:j,low:+c.low,high:+c.high};
+  const c=cs[j],range=+c.high-+c.low;
+  if(!(range>0))continue;
+  const opposite=side==='LONG'?+c.close<+c.open:+c.close>+c.open;
+  if(opposite)return {index:j,low:+c.low,high:+c.high,open:+c.open,close:+c.close};
  }
  return null;
 }
 function retestAndReject5m(cs,from,to,ob,side){
  for(let j=from;j<=to;j++){
+  const c=cs[j],touch=+c.low<=ob.high&&+c.high>=ob.low;
+  if(!touch)continue;
+  if(side==='LONG'&&+c.close>+c.open&&+c.close>ob.high)return j;
+  if(side==='SHORT'&&+c.close<+c.open&&+c.close<ob.low)return j;
+ }
+ return -1;
+}
+function retestAndReject15m(cs,idx,ob,side){
+ if(!ob||ob.index>=idx)return -1;
+ for(let j=ob.index+1;j<idx;j++){
   const c=cs[j],touch=+c.low<=ob.high&&+c.high>=ob.low;
   if(!touch)continue;
   if(side==='LONG'&&+c.close>+c.open&&+c.close>ob.high)return j;
@@ -840,18 +996,18 @@ function simulateMTF(h4,h1,m15,m5,costPct){
   setups++;
   const sweep=findLiquiditySweep(m15,i,candidate.side),ob=findOrderBlock(m15,i,candidate.side);
   if(!sweep||!ob)continue;
-  let confirmIndex=-1,retestIndex=-1;
-  for(let k=0;k<m5.length;k++){
-   if(+m5[k].time<closeTime)continue;
+  const obRetest=retestAndReject15m(m15,i,ob,candidate.side);
+  if(obRetest<0)continue;
+  sweepObPassed++;
+  let confirmIndex=-1;
+  const first5=firstIndexAtOrAfter(m5,closeTime);
+  for(let k=first5;k<m5.length;k++){
    if(+m5[k].time+300>closeTime+30*60)break;
    if(k<20)continue;
    const conf=rangeBreakSignal(m5,k);
    if(!conf||conf.side!==candidate.side)continue;
-   const retest=retestAndReject5m(m5,Math.max(0,Math.floor((closeTime-(+m5[0].time))/300)),k,ob,candidate.side);
-   if(retest<0)continue;
-   sweepObPassed++;
    if(!cisdChochProxy(m5,k,candidate.side))continue;
-   cisdChochPassed++;confirmIndex=k;retestIndex=retest;break;
+   cisdChochPassed++;confirmIndex=k;break;
   }
   if(confirmIndex<0)continue;
   const entryIndex=confirmIndex+1;if(entryIndex>=m5.length)continue;
@@ -867,7 +1023,7 @@ function simulateMTF(h4,h1,m15,m5,costPct){
    if(tp){grossR=2;outcome='TARGET 2R';exitIndex=j;exitPrice=target;break}
   }
   if(outcome==='TIME'){exitPrice=+m5[exitIndex].close;grossR=(candidate.side==='LONG'?exitPrice-entry:entry-exitPrice)/risk}
-  trades.push({side:candidate.side,outcome,grossR,netR:grossR-feeR,signalTime:+sig.time,sweepTime:+m15[sweep.index].time,obTime:+m15[ob.index].time,retestTime:+m5[retestIndex].time,confirmTime:+m5[confirmIndex].time,entryTime:+m5[entryIndex].time,exitTime:+m5[exitIndex].time,entry,stop,target,exitPrice,feeR,checks:{h4:d4,h1:d1,m15:'Sweep + OB retest',m5:'CISD + CHOCH + displacement'},riskAtr:(risk/atr).toFixed(2)});
+  trades.push({side:candidate.side,outcome,grossR,netR:grossR-feeR,signalTime:+sig.time,sweepTime:+m15[sweep.index].time,obTime:+m15[ob.index].time,retestTime:+m15[obRetest].time,confirmTime:+m5[confirmIndex].time,entryTime:+m5[entryIndex].time,exitTime:+m5[exitIndex].time,entry,stop,target,exitPrice,feeR,checks:{h4:d4,h1:d1,m15:'Sweep + OB retest',m5:'Displacement + CISD/CHOCH'},riskAtr:(risk/atr).toFixed(2)});
   lastExitTime=+m5[exitIndex].time+300;
  }
  return {trades,setups,sweepObPassed,cisdChochPassed,splitTime:+m15[splitIndex]?.time||0};
@@ -909,7 +1065,310 @@ $('runMTFBT').addEventListener('click',async()=>{
  finally{btn.disabled=false;btn.textContent='Run 4H → 1H → 15M → 5M backtest'}
 });
 
-function renderTVAndLoad(){renderTV();load()}
-renderTVAndLoad();setInterval(async()=>{await load();checkCandidateAlerts()},60000);
+function updateLivePrice(price, source='Delta WebSocket'){
+ const p=Number(price); if(!Number.isFinite(p)||p<=0)return;
+ currentPrice=p;set('price','$'+fmt(p));set('updated',source+' · '+new Date().toLocaleTimeString());
+}
+function startMarketSocket(){
+ const wanted=symbol();
+ if(marketSocket&&socketSymbol===wanted&&(marketSocket.readyState===WebSocket.OPEN||marketSocket.readyState===WebSocket.CONNECTING))return;
+ if(marketSocket){try{marketSocket.close()}catch(_){}}
+ socketSymbol=wanted;set('wsStatus','WebSocket: connecting…');
+ try{
+  const ws=new WebSocket('wss://public-socket.india.delta.exchange');marketSocket=ws;
+  ws.onopen=()=>{
+   socketRetry=0;set('wsStatus','WebSocket: connected · '+wanted);
+   ws.send(JSON.stringify({type:'subscribe',payload:{channels:[
+    {name:'ticker',symbols:[wanted]},
+    {name:'candlestick_5m',symbols:[wanted]},
+    {name:'candlestick_15m',symbols:[wanted]},
+    {name:'candlestick_1h',symbols:[wanted]},
+    {name:'candlestick_4h',symbols:[wanted]}
+   ]}}));
+   if(socketHeartbeat)clearInterval(socketHeartbeat);
+   socketHeartbeat=setInterval(()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}))},30000);
+  };
+  ws.onmessage=(ev)=>{
+   socketLastMessage=Date.now();
+   let msg;try{msg=JSON.parse(ev.data)}catch(_){return}
+   const items=Array.isArray(msg.d)?msg.d:[msg];
+   for(const x of items){
+    if(!x)continue;
+    const sy=x.sy||x.symbol;
+    if(sy&&sy!==wanted)continue;
+    if(x.type==='ticker'||msg.type==='ticker'){
+     const px=x.close??x.c??x.last_price??x.mark_price??x.p;
+     if(px!==undefined)updateLivePrice(px,'Delta live ticker');
+    }
+    if(String(x.type||msg.type||'').startsWith('candlestick_')){
+     const px=x.c??x.close;if(px!==undefined)updateLivePrice(px,'Delta live candle');
+    }
+   }
+   set('wsStatus','WebSocket: live · '+wanted+' · '+new Date().toLocaleTimeString());
+  };
+  ws.onerror=()=>set('wsStatus','WebSocket: error · REST fallback active');
+  ws.onclose=()=>{
+   if(socketHeartbeat){clearInterval(socketHeartbeat);socketHeartbeat=null}
+   set('wsStatus','WebSocket: disconnected · reconnecting');
+   if(socketSymbol===wanted){const delay=Math.min(30000,2000*Math.pow(2,Math.min(socketRetry++,4)));setTimeout(()=>{if(symbol()===wanted)startMarketSocket()},delay)}
+  };
+ }catch(e){set('wsStatus','WebSocket unavailable: '+e.message)}
+}
+// ================= PHASE 7 ENGINEERING REVISION =================
+// Delta public candlestick_5m is the canonical live stream. Higher frames are
+// built locally from complete 5m bars; partial/incomplete buckets are excluded.
+const TOP_TICKERS={BTCUSD:{price:null,at:0,wsAt:0,source:null},ETHUSD:{price:null,at:0,wsAt:0,source:null},XAUTUSD:{price:null,at:0,wsAt:0,source:null}};
+const REV={bars:[],active:null,arrays:{'5m':[],'15m':[],'1h':[],'4h':[]},lastClosed5m:0,lastEval5m:0,lastPriceAt:0,lastPrice:null,lastBid:null,lastAsk:null,started:false,states:{LONG:null,SHORT:null},lastProcessed15m:0,wsFreshAt:0,seeded:false,recovering:false,pendingIncoming:null};
+const REV_SEC={'5m':300,'15m':900,'1h':3600,'4h':14400};
+function revTs(v){let n=Number(v);if(!Number.isFinite(n))return NaN;if(n>1e14)n/=1e6;else if(n>1e11)n/=1e3;return Math.floor(n)}
+function revNormalize(x){
+ const raw=x.cst??x.time??x.start_time??x.ts??x.t, t=revTs(raw);if(!Number.isFinite(t))return null;
+ const start=Math.floor(t/300)*300, o=Number(x.o??x.open),h=Number(x.h??x.high),l=Number(x.l??x.low),c=Number(x.c??x.close),v=Number(x.v??x.volume??0);
+ const z={time:start,open:o,high:h,low:l,close:c,volume:Number.isFinite(v)?v:0};return validCandle(z)?z:null;
+}
+function revAggregate(base,tf){
+ if(tf==='5m')return base.slice();const span=REV_SEC[tf],groups=new Map();
+ for(const c of base){const t=Math.floor(+c.time/span)*span;if(!groups.has(t))groups.set(t,[]);groups.get(t).push(c)}
+ const out=[];for(const [time,a] of groups){a.sort((x,y)=>x.time-y.time);const expected=span/300;
+  if(a.length!==expected)continue;let contiguous=true;for(let i=1;i<a.length;i++)if(+a[i].time!==+a[i-1].time+300)contiguous=false;if(!contiguous)continue;
+  out.push({time,open:+a[0].open,high:Math.max(...a.map(x=>+x.high)),low:Math.min(...a.map(x=>+x.low)),close:+a[a.length-1].close,volume:a.reduce((v,x)=>v+(+x.volume||0),0)});
+ }
+ return out.sort((a,b)=>a.time-b.time);
+}
+function revRebuild(){
+ REV.bars.sort((a,b)=>a.time-b.time);const dedup=new Map(REV.bars.map(c=>[+c.time,c]));REV.bars=Array.from(dedup.values()).slice(-60000);
+ REV.arrays['5m']=REV.bars.slice();for(const tf of ['15m','1h','4h'])REV.arrays[tf]=revAggregate(REV.bars,tf);
+}
+async function revSeed(symbolName=symbol()){
+ const end=Math.floor(Date.now()/1000),start=end-6000*300,step=1900*300,all=new Map();let cursor=start;
+ while(cursor<end){const next=Math.min(end,cursor+step),url=endpoints+'/v2/history/candles?resolution=5m&symbol='+encodeURIComponent(symbolName)+'&start='+cursor+'&end='+next;const x=await getJSON(url);if(symbolName!==symbol()){REV.recovering=false;return;}if(!x.success||!Array.isArray(x.result))throw Error('Unable to seed 5M history');for(const c of x.result)if(validCandle(c))all.set(+c.time,c);cursor=next;}
+ REV.bars=closedCandles(Array.from(all.values()),'5m');revRebuild();REV.seeded=REV.arrays['4h'].length>=30;
+ if(!REV.seeded)throw Error('Insufficient complete 4H history in REST seed');
+}
+function extractDeltaPrice(x){
+ const q=Array.isArray(x.q)?x.q:null,ask=q?Number(q[0]):Number(x.ask??x.best_ask),bid=q?Number(q[2]):Number(x.bid??x.best_bid);
+ if(Number.isFinite(ask)&&ask>0&&Number.isFinite(bid)&&bid>0&&ask>=bid)return (ask+bid)/2;
+ const candidates=[x.close,x.last_price,x.last,x.mark_price,x.m,x.p,Array.isArray(x.ohlc)?x.ohlc[3]:null];
+ for(const raw of candidates){const n=Number(raw);if(Number.isFinite(n)&&n>0)return n;}
+ return null;
+}
+function updateTopTicker(sym,x,source='WS'){
+ sym=String(sym||'').replace(/^MARK:/,'').toUpperCase();
+ if(!Object.prototype.hasOwnProperty.call(TOP_TICKERS,sym))return false;
+ const px=extractDeltaPrice(x);if(!(Number.isFinite(px)&&px>0))return false;
+ const t=TOP_TICKERS[sym],now=Date.now();
+ // A REST snapshot must never overwrite a recently verified WebSocket tick.
+ if(source!=='WS'&&t.wsAt&&now-t.wsAt<20000)return false;
+ t.price=px;t.at=now;t.source=source;if(source==='WS')t.wsAt=now;
+ const priceEl=$('top'+sym),timeEl=$('time'+sym),dot=$('dot'+sym);
+ if(priceEl)priceEl.textContent='$'+fmt(px);
+ if(timeEl)timeEl.textContent=(source==='WS'?'LIVE WS':'REST SNAPSHOT')+' · '+new Date(now).toLocaleTimeString();
+ if(dot)dot.className='ticker-dot '+(source==='WS'?'live':'snapshot');
+ return true;
+}
+async function refreshAllTickerSnapshots(){
+ const symbols=['BTCUSD','ETHUSD','XAUTUSD'],now=Date.now();
+ const due=symbols.filter(sym=>{const t=TOP_TICKERS[sym];return !t.at||now-t.at>20000;});
+ if(!due.length)return;
+ const results=await Promise.allSettled(due.map(async sym=>{
+  const j=await getJSON(endpoints+'/v2/tickers/'+encodeURIComponent(sym));
+  const r=Array.isArray(j.result)?j.result.find(z=>z.symbol===sym):j.result;
+  if(!j.success||!r)throw Error(sym+' ticker REST response missing');
+  if(!updateTopTicker(sym,r,'REST'))throw Error(sym+' REST snapshot contained no usable price');
+  return sym;
+ }));
+ const failures=results.filter(x=>x.status==='rejected').map(x=>x.reason?.message||'snapshot failed');
+ if(failures.length)$('feedBanner').textContent='MARKET DATA · Snapshot issue: '+failures.join(' | ');
+}
+
+function refreshTopTickerAges(){
+ const now=Date.now();let live=0,stale=[];
+ for(const sym of Object.keys(TOP_TICKERS)){
+  const t=TOP_TICKERS[sym],dot=$('dot'+sym),meta=$('time'+sym);if(!dot||!meta)continue;
+  const age=t.wsAt?Math.floor((now-t.wsAt)/1000):Infinity;
+  if(age<=15){live++;dot.className='ticker-dot live';meta.textContent='LIVE WS · '+age+'s';}
+  else if(t.at&&now-t.at<=30000){dot.className='ticker-dot snapshot';meta.textContent='REST SNAPSHOT · WS WAIT';stale.push(sym);}
+  else if(t.at){dot.className='ticker-dot stale';meta.textContent='STALE · '+Math.floor((now-t.at)/1000)+'s';stale.push(sym);}
+  else{dot.className='ticker-dot stale';meta.textContent='NO DATA';stale.push(sym);}
+ }
+ if(live===3)$('feedBanner').textContent='MARKET DATA · All 3 ticker streams live · BTCUSD · ETHUSD · XAUTUSD';
+ else if(live>0)$('feedBanner').textContent='MARKET DATA · '+live+'/3 ticker streams live · waiting/stale: '+stale.join(', ');
+ else $('feedBanner').textContent='MARKET DATA · No verified live ticker streams · REST snapshots are not live streaming';
+}
+
+function revMarketData(x){
+ const typ=String(x.type||'');const sy=String(x.sy||x.symbol||x.s||'').replace(/^MARK:/,'').toUpperCase();
+ if(typ==='ticker'||x.type==='ticker'){
+  if(sy)updateTopTicker(String(sy),x,'WS');
+  if(sy!==symbol())return;
+  const px=extractDeltaPrice(x);
+  const q=Array.isArray(x.q)?x.q:null,ask=q?Number(q[0]):Number(x.ask??x.best_ask),bid=q?Number(q[2]):Number(x.bid??x.best_bid);
+  if(Number.isFinite(ask)&&ask>0&&Number.isFinite(bid)&&bid>0&&ask>=bid){REV.lastAsk=ask;REV.lastBid=bid;REV.lastPrice=(ask+bid)/2;REV.lastPriceAt=Date.now();updateLivePrice(REV.lastPrice,'Delta live bid/ask midpoint');revFinalizePendingSignal();}
+  else if(Number.isFinite(px)&&px>0){REV.lastPrice=px;REV.lastPriceAt=Date.now();updateLivePrice(px,'Delta live ticker/mark price');}
+  refreshTopTickerAges();
+  return;
+ }
+ if(sy&&sy!==symbol())return;
+ if(typ!=='candlestick_5m')return;
+ const c=revNormalize(x);if(!c)return;REV.wsFreshAt=Date.now();if(REV.recovering){if(!REV.pendingIncoming||c.time>REV.pendingIncoming.time)REV.pendingIncoming=c;return;}
+ if(!REV.active){REV.active=c;return;}
+ if(c.time===REV.active.time){REV.active={...REV.active,high:Math.max(REV.active.high,c.high),low:Math.min(REV.active.low,c.low),close:c.close,volume:c.volume};return;}
+ if(c.time<REV.active.time)return;
+ const closed=REV.active;
+ if(c.time>closed.time+300){revRecoverGap(closed,c);return;}
+ if(c.time>=closed.time+300&&validCandle(closed)&&closed.time+300<=Math.floor(Date.now()/1000)){REV.bars.push(closed);REV.lastClosed5m=closed.time+300;revRebuild();revEvaluateOn5mClose(closed);}
+ REV.active=c;
+}
+async function revRecoverGap(previousActive,incoming){
+ REV.recovering=true;const symbolName=symbol();
+ try{
+  set('wsStatus','WebSocket candle gap detected · repairing from REST · signals paused');
+  const start=previousActive.time+300,end=incoming.time;
+  const url=endpoints+'/v2/history/candles?resolution=5m&symbol='+encodeURIComponent(symbolName)+'&start='+start+'&end='+end;
+  const x=await getJSON(url);if(symbolName!==symbol()){REV.recovering=false;return;}if(!x.success||!Array.isArray(x.result))throw Error('Gap recovery request failed');
+  const recovered=closedCandles(x.result,'5m',Math.floor(Date.now()/1000)).filter(z=>+z.time<end);
+  REV.bars.push(previousActive,...recovered);revRebuild();REV.lastClosed5m=end;REV.lastEval5m=end-300;REV.active=incoming;REV.recovering=false;const pending=REV.pendingIncoming;REV.pendingIncoming=null;if(pending)revMarketData({...pending,type:'candlestick_5m'});
+  set('wsStatus','WebSocket recovered · missed interval backfilled · signal checks resume on next 5M close');
+ }catch(e){REV.recovering=false;REV.active=incoming;REV.seeded=false;set('wsStatus','WebSocket gap recovery failed · live signals disabled until history refresh: '+e.message);setTimeout(()=>load(),2000);}
+}
+function revSetupState(side,nowTime,index,variant){return {side,variant,stage:'DETECTED',detectedIndex:index,createdAt:nowTime*1000,detectedAt:null,sweepAt:null,ob:null,obRetestAt:null,confirmAt:null,signalAt:null,expiresAt:0,reason:'HTF aligned; waiting for liquidity sweep'};}
+function revSweepOnBar(cs,i,side){if(i<10)return null;const prior=cs.slice(Math.max(0,i-10),i),hi=Math.max(...prior.map(x=>+x.high)),lo=Math.min(...prior.map(x=>+x.low)),c=cs[i];if(side==='LONG'&&+c.low<lo&&+c.close>lo)return {index:i,level:lo};if(side==='SHORT'&&+c.high>hi&&+c.close<hi)return {index:i,level:hi};return null;}
+function revFindOB(cs,i,side,minIndex=0){for(let j=i-1;j>=Math.max(minIndex,i-8);j--){const c=cs[j];if(side==='LONG'?+c.close<+c.open:+c.close>+c.open)return {index:j,low:+c.low,high:+c.high};}return null;}
+function revRetest15(cs,from,ob,side){for(let j=from;j<cs.length;j++){const c=cs[j],touch=+c.low<=ob.high&&+c.high>=ob.low;if(touch&&(side==='LONG'?+c.close>ob.high&&+c.close>+c.open:+c.close<ob.low&&+c.close<+c.open))return j;}return -1;}
+function revRetest5(m5,fromTime,toTime,ob,side){for(let j=firstIndexAtOrAfter(m5,fromTime);j<m5.length&&+m5[j].time<toTime;j++){const c=m5[j],touch=+c.low<=ob.high&&+c.high>=ob.low;if(touch&&(side==='LONG'?+c.close>ob.high&&+c.close>+c.open:+c.close<ob.low&&+c.close<+c.open))return j;}return -1;}
+function revLifecycleStep(h4,h1,m15,m5,side,variant,nowTime){
+ const state=REV.states[side],dir=side==='LONG'?'Bullish':'Bearish',b4=htfBias(h4),b1=breakState(h1);
+ if(state&&(b4.dir!==dir||b1.dir!==dir)){state.stage='EXPIRED';state.reason='4H/1H alignment invalidated';REV.states[side]=null;return null;}
+ if(!state){if(b4.dir===dir&&b1.dir===dir){REV.states[side]=revSetupState(side,nowTime,m15.length-1,variant);REV.states[side].detectedAt=nowTime;}return null;}
+ const expire=Date.now()-state.createdAt>4*60*60*1000;if(expire){state.stage='EXPIRED';state.reason='Lifecycle timeout';REV.states[side]=null;return null;}
+ const useVariant=state.variant||variant;const i=m15.length-1;if(i<20)return null;const bar=m15[i],t=+bar.time+900;
+ if(state.stage==='DETECTED'&&i>state.detectedIndex){
+  const sw=revSweepOnBar(m15,i,side);if(sw){state.stage='SWEEP';state.sweepAt=t;state.sweepIndex=i;state.reason='Liquidity sweep reclaimed';}
+ }
+ if(state.stage==='SWEEP'){
+  if(state.ob&&i>state.obImpulseIndex&&(side==='LONG'?+bar.close<state.ob.low:+bar.close>state.ob.high)){state.stage='EXPIRED';state.reason='Order block invalidated before retest';REV.states[side]=null;return null;}
+  const impulse=i>state.sweepIndex?rangeBreakSignal(m15,i):null;if(impulse&&impulse.side===side){const ob=revFindOB(m15,i,side,state.sweepIndex);if(ob){state.ob=ob;state.obImpulseIndex=i;state.stop=impulse.stop;state.reason='Displacement + OB identified';}}
+  if(state.ob){let rt=-1;if(useVariant==='REVISED_15M')rt=revRetest15(m15,state.obImpulseIndex+1,state.ob,side);else {const from=+m15[state.obImpulseIndex].time+900;rt=revRetest5(m5,from,+m5[m5.length-1].time+301,state.ob,side);}if(rt>=0){state.stage='OB RETEST';state.obRetestAt=useVariant==='REVISED_15M'?+m15[rt].time+900:+m5[rt].time+300;state.reason=useVariant+' OB retest + rejection';}}
+ }
+ if(state.stage==='OB RETEST'){
+  const k=m5.length-1;if(k>=20&&+m5[k].time+300>state.obRetestAt){const conf=rangeBreakSignal(m5,k);if(conf&&conf.side===side&&cisdChochProxy(m5,k,side)){state.stage='5M CONFIRMATION';state.confirmAt=+m5[k].time+300;state.reason='5M displacement + CISD/CHOCH confirmed';}}
+ }
+ if(state.stage==='5M CONFIRMATION'){revFinalizePendingSignal();}
+ if(state.stage==='SIGNAL'&&Date.now()>state.expiresAt){state.stage='EXPIRED';state.reason='Signal validity window elapsed';REV.states[side]=null;if(currentSignal&&currentSignal.side===side){currentSignal=null;set('decision','WAIT — signal expired');$('decision').className='status warn';['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));set('reason','The five-minute signal validity window elapsed without execution.');}}
+ return null;
+}
+function revFinalizePendingSignal(){
+ for(const side of ['LONG','SHORT']){const st=REV.states[side];if(!st||st.stage!=='5M CONFIRMATION')continue;const variant=st.variant||$('obVariant')?.value||'REVISED_15M';
+  if(!REV.lastPrice||Date.now()-REV.lastPriceAt>15000||REV.lastPriceAt<st.confirmAt*1000)continue;
+  const m15=REV.arrays['15m'],entry=side==='LONG'?REV.lastAsk:REV.lastBid,stop=st.stop,risk=Math.abs(entry-stop),avg=m15.slice(-14).reduce((a,x)=>a+(+x.high-+x.low),0)/14;
+  if(!(risk>0&&avg>0&&risk<=avg*1.5)){st.stage='EXPIRED';st.reason='Risk filter failed';continue;}
+  st.stage='SIGNAL';st.signalAt=Date.now();st.expiresAt=Date.now()+5*60*1000;st.entry=entry;st.stop=stop;st.target=entry+(side==='LONG'?1:-1)*risk*2;st.reason='Confirmed; fresh executable ticker captured after 5M close';
+  currentSignal={...st,symbol:symbol(),status:'CONFIRMED',variant};set('decision','CONFIRMED '+side+' — signal only');$('decision').className='status good';set('entry',fmt(entry));set('sl',fmt(stop));set('tp1',fmt(st.target));set('tp2','—');set('reason',st.reason+' · '+variant+' · no order sent');set('p7Audit','Lifecycle: SIGNAL | '+side+' | '+variant+' | Entry '+fmt(entry)+' | SL '+fmt(stop)+' | TP '+fmt(st.target));checkCandidateAlerts();
+ }
+}
+function revEvaluateOn5mClose(closed5){
+ if(REV.lastEval5m===closed5.time)return;REV.lastEval5m=closed5.time;
+ const h4=REV.arrays['4h'],h1=REV.arrays['1h'],m15=REV.arrays['15m'],m5=REV.arrays['5m'];
+ if(h4.length<30||h1.length<30||m15.length<30||m5.length<30)return;
+ // Advance each newly closed 15M candle only once; signal confirmation itself is 5M-close gated.
+ const last15=m15[m15.length-1],t=+last15.time+900;if(t>REV.lastProcessed15m){REV.lastProcessed15m=t;}
+ const variant=$('obVariant')?.value||'REVISED_15M';
+ const l=revLifecycleStep(h4,h1,m15,m5,'LONG',variant,t),sh=revLifecycleStep(h4,h1,m15,m5,'SHORT',variant,t);
+ const sig=l||sh; if(sig){currentSignal={...sig,symbol:symbol(),status:'CONFIRMED'};set('decision','CONFIRMED '+sig.side+' — signal only');$('decision').className='status good';set('entry',fmt(sig.entry));set('sl',fmt(sig.stop));set('tp1',fmt(sig.target));set('tp2','—');set('reason',sig.reason+' · '+sig.variant+' · no order sent');set('p7Audit','Lifecycle: '+sig.stage+' | '+sig.side+' | '+sig.variant+' | Entry '+fmt(sig.entry)+' | SL '+fmt(sig.stop)+' | TP '+fmt(sig.target));checkCandidateAlerts();}
+ set('p7Checklist',['LONG '+(REV.states.LONG?.stage||'IDLE'), 'SHORT '+(REV.states.SHORT?.stage||'IDLE')].join(' · '));
+ set('p7LongStatus',REV.states.LONG?.stage||'WAIT — no active setup');set('p7ShortStatus',REV.states.SHORT?.stage||'WAIT — no active setup');set('p7LongWhy',REV.states.LONG?.reason||'Waiting for 4H/1H alignment and a new setup');set('p7ShortWhy',REV.states.SHORT?.reason||'Waiting for 4H/1H alignment and a new setup');
+ set('connection','WebSocket candle-close evaluation · '+symbol()+' · last 5M close '+new Date(REV.lastClosed5m*1000).toLocaleTimeString());
+}
+async function load(){
+ if(loadInProgress)return;loadInProgress=true;const selectedSymbol=symbol();try{
+  if(!REV.seeded){await revSeed(selectedSymbol);}if(selectedSymbol!==symbol())return;
+  const t=await getJSON(endpoints+'/v2/tickers/'+encodeURIComponent(selectedSymbol));if(selectedSymbol!==symbol())return;const tick=Array.isArray(t.result)?t.result.find(x=>x.symbol===symbol()):t.result;if(tick){const px=extractDeltaPrice(tick);if(Number.isFinite(px)){currentPrice=px;set('price','$'+fmt(px));set('updated','Delta REST snapshot · '+new Date().toLocaleTimeString());updateTopTicker(selectedSymbol,tick,'REST');}}
+  const a=REV.arrays;const selected=timeframe()==='4h'?a['4h']:timeframe()==='1h'?a['1h']:timeframe()==='15m'?a['15m']:a['5m'];lastCandles=selected;analyse(selected);drawCandles(selected);analysePhase1(a['1h'],a['15m'],a['5m']);multiTF(a['4h'],a['1h'],a['15m'],a['5m']);renderPhase4(a['1h'],a['15m'],a['5m']);
+  set('connection','REST seed ready · '+REV.bars.length+' closed 5M candles · live strategy evaluation waits for next confirmed 5M close');$('feedBanner').textContent='MARKET DATA · REST candle history loaded for '+selectedSymbol+' · live stream verification pending/active';
+ }catch(e){set('connection','DATA ERROR: '+e.message);$('feedBanner').textContent='MARKET DATA · DATA ERROR: '+e.message;set('decision','WAIT — no reliable data');set('reason','No signal evaluation without valid candle history.');}
+ finally{loadInProgress=false;if(selectedSymbol!==symbol())setTimeout(()=>load(),0);}
+}
+function startMarketSocket(){
+ const wanted=symbol();if(marketSocket&&socketSymbol===wanted&&(marketSocket.readyState===WebSocket.OPEN||marketSocket.readyState===WebSocket.CONNECTING))return;
+ if(marketSocket){try{marketSocket.close()}catch(_){}}socketSymbol=wanted;set('wsStatus','WebSocket: connecting…');
+ try{const ws=new WebSocket('wss://public-socket.india.delta.exchange');marketSocket=ws;
+  ws.onopen=()=>{socketRetry=0;ws.send(JSON.stringify({type:'subscribe',payload:{channels:[{name:'ticker',symbols:['BTCUSD','ETHUSD','XAUTUSD']},{name:'candlestick_5m',symbols:[wanted]}]}}));if(socketHeartbeat)clearInterval(socketHeartbeat);socketHeartbeat=setInterval(()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}))},30000);set('wsStatus','WebSocket connected · subscriptions sent · awaiting market payload');$('feedBanner').textContent='MARKET DATA · Socket connected; verifying ticker and candle messages…';};
+  ws.onmessage=ev=>{let msg;try{msg=JSON.parse(ev.data)}catch(_){set('wsStatus','WebSocket received an unreadable message');return;}
+   if(msg.type==='subscriptions'){set('wsStatus','WebSocket subscription acknowledged · awaiting per-symbol ticks');return;}
+   if(msg.type==='error'||msg.type==='subscription_error'||msg.success===false){set('wsStatus','WebSocket subscription error · '+JSON.stringify(msg).slice(0,220));$('feedBanner').textContent='MARKET DATA · Exchange subscription error: '+JSON.stringify(msg).slice(0,240);return;}
+   const items=Array.isArray(msg.d)?msg.d:(msg.d&&typeof msg.d==='object'?[msg.d]:[msg]);let gotTicker=false,gotCandle=false;
+   for(const x of items){if(!x)continue;const channel=String(x.type||msg.type||'');const normalized={...x,sy:x.sy||x.symbol||x.s||msg.sy||msg.symbol,ts:x.ts??msg.ts,type:channel};if(channel==='ticker'){gotTicker=true;const tickerSym=normalized.sy;if(tickerSym)updateTopTicker(tickerSym,normalized,'WS');}if(channel==='candlestick_5m')gotCandle=true;revMarketData(normalized);}
+   if(gotTicker){set('wsStatus','WebSocket connected · ticker messages received; per-symbol freshness shown above');refreshTopTickerAges();}
+   if(gotCandle)set('wsStatus','WebSocket connected · selected market 5M candle stream updating');
+  };
+  ws.onerror=()=>{set('wsStatus','WebSocket error · REST snapshot fallback only');$('feedBanner').textContent='MARKET DATA · WebSocket error. REST snapshots may load, but live streaming is not confirmed.';};
+  ws.onclose=()=>{if(socketHeartbeat){clearInterval(socketHeartbeat);socketHeartbeat=null;}set('wsStatus','WebSocket disconnected · reconnecting');if(socketSymbol===wanted){const delay=Math.min(30000,2000*Math.pow(2,Math.min(socketRetry++,4)));setTimeout(()=>{if(symbol()===wanted)startMarketSocket()},delay);}};
+ }catch(e){set('wsStatus','WebSocket unavailable: '+e.message);$('feedBanner').textContent='MARKET DATA · WebSocket unavailable: '+e.message;}
+}
+// Pull complete 5M candles in API-safe windows. Delta documents a 2,000-candle cap.
+async function revFetch180(symbolName,days){
+ const now=Math.floor(Date.now()/1000),from=now-days*86400,step=1990*300,all=new Map();let cursor=from,calls=0;
+ while(cursor<now){const end=Math.min(now,cursor+step);const url=endpoints+'/v2/history/candles?resolution=5m&symbol='+encodeURIComponent(symbolName)+'&start='+cursor+'&end='+end;const x=await getJSON(url);if(!x.success||!Array.isArray(x.result))throw Error(symbolName+' 5M history request failed near '+new Date(cursor*1000).toISOString());for(const c of x.result)if(validCandle(c))all.set(+c.time,c);cursor=end;calls++;set('revStatus',symbolName+' historical download '+Math.min(100,Math.round((cursor-from)/(now-from)*100))+'% · '+calls+' chunks');if(calls%4===0)await new Promise(r=>setTimeout(r,250));}
+ const base=closedCandles(Array.from(all.values()),'5m',now);const minCoverage=symbolName==='XAUTUSD'?0.52:0.95;if(base.length<days*24*12*minCoverage)throw Error(symbolName+' history incomplete: '+base.length+' bars; minimum expected coverage '+Math.round(minCoverage*100)+'% of a 24/7 series. Metals have scheduled session/weekend closures, so the lower XAUT threshold is intentional.');return base;
+}
+function revSimLifecycle(h4,h1,m15,m5,variant,costPct,splitTime){
+ const trades=[];let state=null,lastExit=0,stageCounts={DETECTED:0,SWEEP:0,'OB RETEST':0,'5M CONFIRMATION':0,SIGNAL:0,EXPIRED:0};
+ for(let i=30;i<m15.length;i++){
+  const closeTime=+m15[i].time+900;if(closeTime<=lastExit)continue;
+  const h4i=lastClosedAt(h4,'4h',closeTime),h1i=lastClosedAt(h1,'1h',closeTime);if(h4i<25||h1i<25)continue;
+  const d4=htfBias(h4.slice(0,h4i+1)).dir,d1=breakState(h1.slice(0,h1i+1)).dir;const side=d4==='Bullish'?'LONG':d4==='Bearish'?'SHORT':null;
+  if(state&&state.created<splitTime&&closeTime>=splitTime){stageCounts.EXPIRED++;state=null;}
+  if(state&&(!side||side!==state.side||d1!==d4)){stageCounts.EXPIRED++;state=null;}
+  if(!state&&side&&d1===d4){state={side,stage:'DETECTED',created:closeTime,detectedIndex:i};stageCounts.DETECTED++;continue;}
+  if(!state)continue;if(closeTime-state.created>4*3600){stageCounts.EXPIRED++;state=null;continue;}
+  const s=state.side;
+  if(state.stage==='DETECTED'&&i>state.detectedIndex){const sw=revSweepOnBar(m15,i,s);if(sw){state.stage='SWEEP';state.sweepIndex=i;state.sweepTime=closeTime;stageCounts.SWEEP++;}}
+  if(state.stage==='SWEEP'){
+   if(state.ob&&i>state.impulseIndex&&(s==='LONG'?+m15[i].close<state.ob.low:+m15[i].close>state.ob.high)){stageCounts.EXPIRED++;state=null;continue;}
+   const imp=i>state.sweepIndex?rangeBreakSignal(m15,i):null;if(imp&&imp.side===s&&!state.ob){const ob=revFindOB(m15,i,s,state.sweepIndex);if(ob){state.ob=ob;state.impulseIndex=i;state.stop=imp.stop;}}
+   if(state.ob){let ret=-1,retTime=0;if(variant==='REVISED_15M'){for(let j=state.impulseIndex+1;j<=i;j++){const c=m15[j],touch=+c.low<=state.ob.high&&+c.high>=state.ob.low;if(touch&&(s==='LONG'?+c.close>state.ob.high&&+c.close>+c.open:+c.close<state.ob.low&&+c.close<+c.open)){ret=j;retTime=+c.time+900;break;}}}else{ret=revRetest5(m5,+m15[state.impulseIndex].time+900,closeTime,state.ob,s);if(ret>=0)retTime=+m5[ret].time+300;}
+    if(ret>=0){state.stage='OB RETEST';state.retestTime=retTime;stageCounts['OB RETEST']++;}}
+  }
+  if(state.stage==='OB RETEST'){
+   const start=firstIndexAtOrAfter(m5,Math.max(closeTime,state.retestTime));let confirm=-1;
+   for(let k=start;k<m5.length&&+m5[k].time+300<=Math.min(closeTime+1800,closeTime<splitTime?splitTime:Infinity);k++){const q=rangeBreakSignal(m5,k);if(q&&q.side===s&&cisdChochProxy(m5,k,s)){confirm=k;break;}}
+   if(confirm>=0){state.stage='5M CONFIRMATION';state.confirmIndex=confirm;stageCounts['5M CONFIRMATION']++;}
+  }
+  if(state.stage==='5M CONFIRMATION'){
+   const entryIndex=state.confirmIndex+1;if(entryIndex>=m5.length){stageCounts.EXPIRED++;state=null;continue;}
+   const entry=+m5[entryIndex].open,stop=state.stop,risk=Math.abs(entry-stop),atr=m15.slice(Math.max(0,i-13),i+1).reduce((a,x)=>a+(+x.high-+x.low),0)/14;
+   if(!(risk>0&&atr>0&&risk<=atr*1.5)){stageCounts.EXPIRED++;state=null;continue;}
+   const target=entry+(s==='LONG'?1:-1)*risk*2,feeR=(entry*(costPct/100))/risk,isDev=closeTime<splitTime,boundaryIndex=isDev?lastClosedAt(m5,'5m',splitTime):m5.length-1;if(isDev&&entryIndex>boundaryIndex){stageCounts.EXPIRED++;state=null;continue;}let exitIndex=Math.min(boundaryIndex,entryIndex+90),grossR=0,outcome='TIME',exitPrice=+m5[exitIndex].close;
+   for(let j=entryIndex;j<=exitIndex;j++){const c=m5[j],sl=s==='LONG'?+c.low<=stop:+c.high>=stop,tp=s==='LONG'?+c.high>=target:+c.low<=target;if(sl){grossR=-1;outcome='STOP LOSS';exitIndex=j;exitPrice=stop;break;}if(tp){grossR=2;outcome='TARGET 2R';exitIndex=j;exitPrice=target;break;}}
+   if(outcome==='TIME'&&isDev&&entryIndex+90>boundaryIndex){stageCounts.EXPIRED++;state=null;continue;}
+   if(outcome==='TIME')grossR=(s==='LONG'?exitPrice-entry:entry-exitPrice)/risk;
+   trades.push({side:s,variant,signalTime:closeTime,entryTime:+m5[entryIndex].time,exitTime:+m5[exitIndex].time,entry,stop,target,outcome,grossR,netR:grossR-feeR,period:closeTime<splitTime?'DEV':'OOS'});
+   state.stage='SIGNAL';stageCounts.SIGNAL++;lastExit=+m5[exitIndex].time+300;state=null;
+  }
+ }
+ return {trades,stageCounts};
+}
+function revStats(ts){const n=ts.length,w=ts.filter(x=>x.netR>0).length,gp=ts.filter(x=>x.grossR>0).reduce((a,x)=>a+x.grossR,0),gl=-ts.filter(x=>x.grossR<0).reduce((a,x)=>a+x.grossR,0),gross=ts.reduce((a,x)=>a+x.grossR,0),net=ts.reduce((a,x)=>a+x.netR,0);let eq=0,peak=0,dd=0;for(const t of ts){eq+=t.netR;peak=Math.max(peak,eq);dd=Math.max(dd,peak-eq);}return {n,wr:n?w/n*100:null,gp,gl,gross,net,pf:gl?gp/gl:gp?Infinity:null,dd};}
+$('run180BT').addEventListener('click',async()=>{
+ const btn=$('run180BT');btn.disabled=true;btn.textContent='Downloading selected-period 5M history…';$('revResults').innerHTML='';
+ try{const days=Number($('btDays').value),cost=Number($('revCostPct').value);if(!(cost>=0&&cost<=2))throw Error('Cost must be between 0 and 2%');const rows=[];
+  for(const sym of ['BTCUSD','ETHUSD','XAUTUSD']){set('revStatus','Downloading '+sym+' 5M candles…');const base=await revFetch180(sym,days);const h5=base,h15=revAggregate(base,'15m'),h1=revAggregate(base,'1h'),h4=revAggregate(base,'4h');const minTFcoverage=sym==='XAUTUSD'?0.52:0.95;if(h15.length<days*96*minTFcoverage)throw Error(sym+' 15M aggregation incomplete: '+h15.length+' candles; expected at least '+Math.round(days*96*minTFcoverage)+' with '+Math.round(minTFcoverage*100)+'% coverage threshold.');const splitTime=+h15[Math.floor(h15.length*.7)].time;for(const variant of ['ORIGINAL_5M','REVISED_15M']){const result=revSimLifecycle(h4,h1,h15,h5,variant,cost,splitTime);const dev=revStats(result.trades.filter(x=>x.period==='DEV')),oos=revStats(result.trades.filter(x=>x.period==='OOS'));rows.push({sym,variant,dev,oos,stages:result.stageCounts});}}
+  $('revResults').innerHTML=rows.map(r=>'<tr><td>'+r.sym+'</td><td>'+r.variant+'</td><td>'+r.dev.n+'</td><td>'+(r.dev.wr===null?'—':r.dev.wr.toFixed(1)+'%')+'</td><td>'+r.dev.gross.toFixed(2)+'R</td><td>'+r.dev.net.toFixed(2)+'R</td><td>'+r.oos.n+'</td><td>'+(r.oos.wr===null?'—':r.oos.wr.toFixed(1)+'%')+'</td><td>'+r.oos.gross.toFixed(2)+'R</td><td>'+r.oos.net.toFixed(2)+'R</td><td>'+(r.oos.pf===Infinity?'∞':r.oos.pf===null?'—':r.oos.pf.toFixed(2))+'</td><td>'+r.oos.dd.toFixed(2)+'R</td></tr>').join('');
+  const val=(s,v)=>{const r=rows.find(x=>x.sym===s&&x.variant===v);return r?r.oos.n+' trades · '+(r.oos.wr===null?'—':r.oos.wr.toFixed(1)+'%')+' · '+r.oos.net.toFixed(1)+'R':'—'};
+  set('btcOrigOOS',val('BTCUSD','ORIGINAL_5M'));set('btcRevOOS',val('BTCUSD','REVISED_15M'));set('ethOrigOOS',val('ETHUSD','ORIGINAL_5M'));set('ethRevOOS',val('ETHUSD','REVISED_15M'));set('xautOrigOOS',val('XAUTUSD','ORIGINAL_5M'));set('xautRevOOS',val('XAUTUSD','REVISED_15M'));
+  set('revAudit','Chronological split: first 70% development, final 30% untouched OOS. 5M base bars: locally aggregated 15M/1H/4H. Lifecycle counts: '+rows.map(r=>r.sym+' '+r.variant+' '+JSON.stringify(r.stages)).join(' | '));set('revStatus','Completed · '+days+' calendar days · BTCUSD + ETHUSD + XAUTUSD · both OB variants · '+new Date().toLocaleString());
+ }catch(e){set('revStatus','Backtest incomplete: '+e.message);set('revAudit','No performance claim. Check the download range, API response and data completeness before interpreting results.');}
+ finally{btn.disabled=false;btn.textContent='Run selected-period 3-market dual-variant backtest';}
+});
+// Symbol changes reset the live candle state and force a clean seed/subscription.
+
+// ================= END ENGINEERING REVISION =================
+setInterval(refreshTopTickerAges,5000);
+let tickerSnapshotTimer=null;
+function startTickerSnapshots(){refreshAllTickerSnapshots().catch(e=>{$('feedBanner').textContent='MARKET DATA · REST snapshot failed: '+e.message;});if(tickerSnapshotTimer)clearInterval(tickerSnapshotTimer);tickerSnapshotTimer=setInterval(()=>{refreshAllTickerSnapshots().catch(()=>{});refreshTopTickerAges();},10000);}
+function renderTVAndLoad(){renderTV();startTickerSnapshots();startMarketSocket();load()}
+
+
+renderTVAndLoad();
 </script>
 </body></html>
