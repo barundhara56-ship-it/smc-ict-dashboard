@@ -334,6 +334,17 @@ td,th{padding:8px 9px;}
 <p class="note" id="p7Checklist">4H / 1H / 15M / 5M checks pending.</p>
 <div class="metric" style="margin-top:10px"><strong>Live signal validation audit</strong><div class="note" id="p7Audit">Waiting for completed candle data.</div></div>
 <p class="note">Signal approval requires completed 4H, 1H, 15M and 5M candles plus the explicit setup checks. All SMC/ICT labels remain OHLC proxies, not institutional order-flow confirmation. No order is placed.</p>
+</section><section class="card" id="instantIntraday">
+<h2>Instant Intraday Plan · 5M Execution</h2>
+<p class="note">Fast intraday watch plan based on the latest completed 5M candles and 15M/1H context. Price updates live; entry is not confirmed until a completed 5M candle closes beyond the trigger with displacement.</p>
+<div class="grid">
+<div class="metric"><span class="muted">Intraday market state</span><strong id="idState">Waiting for data</strong><div class="note" id="idContext">—</div></div>
+<div class="metric"><span class="muted">Live price</span><strong id="idPrice">—</strong><div class="note" id="idUpdated">Waiting for live ticker</div></div>
+<div class="metric"><span class="muted">LONG quick plan</span><strong id="idLongStatus">WAIT</strong><div class="note" id="idLongEntry">Entry zone —</div><div class="note" id="idLongRisk">SL / TP —</div></div>
+<div class="metric"><span class="muted">SHORT quick plan</span><strong id="idShortStatus">WAIT</strong><div class="note" id="idShortEntry">Entry zone —</div><div class="note" id="idShortRisk">SL / TP —</div></div>
+</div>
+<p class="note" id="idRule">Waiting for completed 5M candle data.</p>
+<p class="note">Intraday plans are provisional OHLC estimates, not guaranteed signals. No order is placed. Avoid entry if spread, volatility, liquidity or contract costs are abnormal.</p>
 </section><section class="card"><h2>Live TradingView Chart</h2><div id="tv"></div><p class="note">Chart is provided by TradingView. Market price and analysis data are requested from Delta Exchange public endpoints.</p></section><section class="card"><h2>Recent OHLC Candles</h2><div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="candles"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -1266,6 +1277,80 @@ function revFinalizePendingSignal(){
   currentSignal={...st,symbol:symbol(),status:'CONFIRMED',variant};set('decision','CONFIRMED '+side+' — signal only');$('decision').className='status good';set('entry',fmt(entry));set('sl',fmt(stop));set('tp1',fmt(st.target));set('tp2','—');set('reason',st.reason+' · '+variant+' · no order sent');set('p7Audit','Lifecycle: SIGNAL | '+side+' | '+variant+' | Entry '+fmt(entry)+' | SL '+fmt(stop)+' | TP '+fmt(st.target));checkCandidateAlerts();
  }
 }
+
+
+function renderInstantIntradayPlan(){
+ const a=REV.arrays||{},m5=a['5m']||[],m15=a['15m']||[],h1=a['1h']||[];
+ const px=Number(REV.lastPrice||currentPrice||0),fmtI=v=>Number.isFinite(v)?fmt(v):'—';
+ if(m5.length<20||m15.length<20||h1.length<20||!(px>0)){
+  set('idState','WAIT — loading market data');set('idPrice',px>0?fmtI(px):'—');
+  set('idContext','Need 20 completed candles on 5M, 15M and 1H.');
+  set('idLongStatus','WAIT');set('idShortStatus','WAIT');
+  set('idLongEntry','Entry zone —');set('idShortEntry','Entry zone —');
+  set('idLongRisk','SL / TP —');set('idShortRisk','SL / TP —');
+  set('idRule','No intraday plan until enough completed candle history is available.');return;
+ }
+ const recent=m5.slice(-13,-1),hi=Math.max(...recent.map(c=>+c.high)),lo=Math.min(...recent.map(c=>+c.low));
+ const ranges=recent.map(c=>+c.high-+c.low).filter(x=>x>0),avg=ranges.reduce((x,y)=>x+y,0)/(ranges.length||1);
+ const bias15=htfBias(m15),bias1=htfBias(h1),up= bias15.dir==='Bullish'&&bias1.dir==='Bullish',down=bias15.dir==='Bearish'&&bias1.dir==='Bearish';
+ const longEntry=hi+avg*.05,longSL=lo-avg*.15,longRisk=longEntry-longSL;
+ const shortEntry=lo-avg*.05,shortSL=hi+avg*.15,shortRisk=shortSL-shortEntry;
+ const close=m5[m5.length-1],body=Math.abs(+close.close-(+close.open)),disp=body>=avg*.65;
+ const longBreak=px>=longEntry,shortBreak=px<=shortEntry;
+ const longReady=up&&longBreak&&disp&&+close.close>hi,shortReady=down&&shortBreak&&disp&&+close.close<lo;
+ set('idState',up?'Bullish intraday context':down?'Bearish intraday context':'Mixed / sideways · WAIT');
+ set('idContext','15M '+bias15.dir+' · 1H '+bias1.dir+' · 5M avg range '+fmtI(avg));
+ set('idPrice',fmtI(px));set('idUpdated','Live ticker · '+new Date(REV.lastPriceAt||Date.now()).toLocaleTimeString());
+ set('idLongStatus',longReady?'5M BREAKOUT · CHECK EXECUTION':up?(longBreak?'Breakout seen · close check':'WAIT · trigger above range'):'WAIT · 15M/1H not aligned');
+ set('idShortStatus',shortReady?'5M BREAKDOWN · CHECK EXECUTION':down?(shortBreak?'Breakdown seen · close check':'WAIT · trigger below range'):'WAIT · 15M/1H not aligned');
+ set('idLongEntry', 'Trigger '+fmtI(longEntry)+' · zone '+fmtI(longEntry-avg*.1)+'–'+fmtI(longEntry+avg*.1));
+ set('idLongRisk','SL '+fmtI(longSL)+' · TP1 '+fmtI(longEntry+longRisk*1.5)+' · TP2 '+fmtI(longEntry+longRisk*2));
+ set('idShortEntry','Trigger '+fmtI(shortEntry)+' · zone '+fmtI(shortEntry-avg*.1)+'–'+fmtI(shortEntry+avg*.1));
+ set('idShortRisk','SL '+fmtI(shortSL)+' · TP1 '+fmtI(shortEntry-shortRisk*1.5)+' · TP2 '+fmtI(shortEntry-shortRisk*2));
+ set('idRule','12-candle 5M range breakout/breakdown + 15M/1H alignment + displacement proxy. Latest completed 5M candle: '+(disp?'displacement-sized body':'no displacement confirmation')+'. Final status remains WAIT unless the close confirms.');
+}
+
+function revRenderConditionalPlans(){
+ const a=REV.arrays, h4=a['4h'], h1=a['1h'], m15=a['15m'];
+ const fmtP=v=>Number.isFinite(v)?fmt(v):'—';
+ if(h4.length<30||h1.length<30||m15.length<30){
+  set('p7LongStatus','WAIT — building candle history');
+  set('p7ShortStatus','WAIT — building candle history');
+  set('p7LongWhy','Need at least 30 completed candles on 4H, 1H and 15M.');
+  set('p7ShortWhy','Need at least 30 completed candles on 4H, 1H and 15M.');
+  set('p7LongEntry','—');set('p7LongRisk','—');set('p7LongTargets','—');
+  set('p7ShortEntry','—');set('p7ShortRisk','—');set('p7ShortTargets','—');
+  return;
+ }
+ const d=m15.slice(-40),prior=d.slice(-21,-1),last=d[d.length-1];
+ const hi=Math.max(...prior.map(c=>+c.high)),lo=Math.min(...prior.map(c=>+c.low));
+ const atr=d.slice(-14).reduce((v,c)=>v+(+c.high-+c.low),0)/14;
+ if(!(atr>0&&hi>lo)){set('p7Checklist','Conditional plans unavailable: invalid 15M range');return;}
+ const b4=htfBias(h4),b1=breakState(h1),px=Number(REV.lastPrice||currentPrice||last.close);
+ const make=(side)=>{
+  const entry=side==='LONG'?hi:lo;
+  const stop=side==='LONG'?Math.min(...d.slice(-10).map(c=>+c.low)):Math.max(...d.slice(-10).map(c=>+c.high));
+  const risk=Math.abs(entry-stop);
+  if(!(risk>0&&Number.isFinite(risk)))return null;
+  const near=Math.abs(px-entry)<=atr*1.25;
+  const crossed=side==='LONG'?px>entry:px<entry;
+  const aligned=b4.dir===(side==='LONG'?'Bullish':'Bearish')&&b1.dir===(side==='LONG'?'Bullish':'Bearish');
+  return {side,entry,stop,tp1:entry+(side==='LONG'?1:-1)*risk*2,tp2:entry+(side==='LONG'?1:-1)*risk*3,near,crossed,aligned,px,atr};
+ };
+ const L=make('LONG'),S=make('SHORT');
+ const paint=(prefix,p)=>{
+  if(!p){set('p7'+prefix+'Status','WAIT — insufficient range data');set('p7'+prefix+'Entry','—');set('p7'+prefix+'Risk','—');set('p7'+prefix+'Targets','—');return;}
+  const status=p.aligned?(p.crossed?'SETUP TRIGGERED · confirmation required':p.near?'SETUP FORMING · near level':'WAITING FOR price to approach'):(p.near?'NEAR LEVEL · HTF not aligned':'WAITING · HTF not aligned');
+  set('p7'+prefix+'Status',status);
+  set('p7'+prefix+'Why','Reference '+fmtP(p.entry)+' · current '+fmtP(p.px)+' · 4H '+b4.dir+' / 1H '+b1.dir+'. Wait for closed-candle confirmation.');
+  set('p7'+prefix+'Entry',fmtP(p.entry-p.atr*.12)+' – '+fmtP(p.entry+p.atr*.12));
+  set('p7'+prefix+'Risk','Indicative SL '+fmtP(p.stop));
+  set('p7'+prefix+'Targets','TP1 '+fmtP(p.tp1)+' · TP2 '+fmtP(p.tp2));
+ };
+ paint('Long',L);paint('Short',S);
+ set('p7Checklist','Conditional watch plans · 4H '+b4.dir+' · 1H '+b1.dir+' · 15M range levels · 5M close confirmation pending');
+}
+
 function revEvaluateOn5mClose(closed5){
  if(REV.lastEval5m===closed5.time)return;REV.lastEval5m=closed5.time;
  const h4=REV.arrays['4h'],h1=REV.arrays['1h'],m15=REV.arrays['15m'],m5=REV.arrays['5m'];
@@ -1277,13 +1362,14 @@ function revEvaluateOn5mClose(closed5){
  const sig=l||sh; if(sig){currentSignal={...sig,symbol:symbol(),status:'CONFIRMED'};set('decision','CONFIRMED '+sig.side+' — signal only');$('decision').className='status good';set('entry',fmt(sig.entry));set('sl',fmt(sig.stop));set('tp1',fmt(sig.target));set('tp2','—');set('reason',sig.reason+' · '+sig.variant+' · no order sent');set('p7Audit','Lifecycle: '+sig.stage+' | '+sig.side+' | '+sig.variant+' | Entry '+fmt(sig.entry)+' | SL '+fmt(sig.stop)+' | TP '+fmt(sig.target));checkCandidateAlerts();}
  set('p7Checklist',['LONG '+(REV.states.LONG?.stage||'IDLE'), 'SHORT '+(REV.states.SHORT?.stage||'IDLE')].join(' · '));
  set('p7LongStatus',REV.states.LONG?.stage||'WAIT — no active setup');set('p7ShortStatus',REV.states.SHORT?.stage||'WAIT — no active setup');set('p7LongWhy',REV.states.LONG?.reason||'Waiting for 4H/1H alignment and a new setup');set('p7ShortWhy',REV.states.SHORT?.reason||'Waiting for 4H/1H alignment and a new setup');
+ revRenderConditionalPlans();renderInstantIntradayPlan();
  set('connection','WebSocket candle-close evaluation · '+symbol()+' · last 5M close '+new Date(REV.lastClosed5m*1000).toLocaleTimeString());
 }
 async function load(){
  if(loadInProgress)return;loadInProgress=true;const selectedSymbol=symbol();try{
   if(!REV.seeded){await revSeed(selectedSymbol);}if(selectedSymbol!==symbol())return;
   const t=await getJSON(endpoints+'/v2/tickers/'+encodeURIComponent(selectedSymbol));if(selectedSymbol!==symbol())return;const tick=Array.isArray(t.result)?t.result.find(x=>x.symbol===symbol()):t.result;if(tick){const px=extractDeltaPrice(tick);if(Number.isFinite(px)){currentPrice=px;set('price','$'+fmt(px));set('updated','Delta REST snapshot · '+new Date().toLocaleTimeString());updateTopTicker(selectedSymbol,tick,'REST');}}
-  const a=REV.arrays;const selected=timeframe()==='4h'?a['4h']:timeframe()==='1h'?a['1h']:timeframe()==='15m'?a['15m']:a['5m'];lastCandles=selected;analyse(selected);drawCandles(selected);analysePhase1(a['1h'],a['15m'],a['5m']);multiTF(a['4h'],a['1h'],a['15m'],a['5m']);renderPhase4(a['1h'],a['15m'],a['5m']);
+  const a=REV.arrays;const selected=timeframe()==='4h'?a['4h']:timeframe()==='1h'?a['1h']:timeframe()==='15m'?a['15m']:a['5m'];lastCandles=selected;analyse(selected);drawCandles(selected);analysePhase1(a['1h'],a['15m'],a['5m']);multiTF(a['4h'],a['1h'],a['15m'],a['5m']);renderPhase4(a['1h'],a['15m'],a['5m']);revRenderConditionalPlans();renderInstantIntradayPlan();
   set('connection','REST seed ready · '+REV.bars.length+' closed 5M candles · live strategy evaluation waits for next confirmed 5M close');$('feedBanner').textContent='MARKET DATA · REST candle history loaded for '+selectedSymbol+' · live stream verification pending/active';
  }catch(e){set('connection','DATA ERROR: '+e.message);$('feedBanner').textContent='MARKET DATA · DATA ERROR: '+e.message;set('decision','WAIT — no reliable data');set('reason','No signal evaluation without valid candle history.');}
  finally{loadInProgress=false;if(selectedSymbol!==symbol())setTimeout(()=>load(),0);}
