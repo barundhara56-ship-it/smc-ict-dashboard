@@ -170,19 +170,7 @@ iframe{height:400px}
 </div>
 <button id="refresh">Refresh market data &amp; analysis</button>
 <p class="muted" id="connection">Waiting to connect…</p>
-</section><section class="card" id="liveMarketPrice"><h2>Delta Exchange Market Price</h2><div class="price" id="price">—</div><div class="muted" id="updated">No market data yet</div><div class="pill" id="wsStatus">WebSocket: connecting…</div></section><section class="card" id="tradePlanner"><h2>Final Trade Plan · Validated Entry</h2><p class="note">এই অংশটি Instant Intraday watch plan থেকে আলাদা। এখানে শুধু 4H → 1H → 15M → 5M validation সম্পূর্ণ হলে final LONG/SHORT execution plan দেখাবে; না হলে WAIT থাকবে।</p>
-<div class="status warn" id="decision">WAIT — data/confirmation pending</div><div class="metric" style="margin:10px 0"><span class="muted">Final trade direction / validity</span><strong id="finalSide">NO CONFIRMED TRADE · WAIT</strong><div class="note" id="finalValidation">Waiting for completed 4H, 1H, 15M and 5M confirmation.</div></div>
-<p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
-<div class="setup">
-<div class="metric"><span class="muted">Entry zone</span><strong id="entry">—</strong></div>
-<div class="metric"><span class="muted">Stop loss</span><strong id="sl">—</strong></div>
-<div class="metric"><span class="muted">Target 1 · 1:2</span><strong id="tp1">—</strong></div>
-<div class="metric"><span class="muted">Target 2 · 1:3</span><strong id="tp2">—</strong></div>
-<div class="metric"><span class="muted">Risk budget</span><strong id="riskMoney">₹125</strong></div>
-<div class="metric"><span class="muted">Position size (asset units)</span><strong id="qty">—</strong></div>
-</div>
-<p class="note">Entry/SL/Target কেবল তখনই প্রস্তাব করা হবে যখন সরল screening rules-এ দিক ও structure মেলে। এটি অর্ডার পাঠায় না। Contract multiplier, leverage, fees, funding ও slippage আলাদা করে যাচাই করতে হবে।</p>
-</section><section class="card" id="alertPhase3"><h2>Alerts · Phase 3</h2>
+</section><section class="card" id="liveMarketPrice"><h2>Delta Exchange Market Price</h2><div class="price" id="price">—</div><div class="muted" id="updated">No market data yet</div><div class="pill" id="wsStatus">WebSocket: connecting…</div></section><section class="card" id="alertPhase3"><h2>Alerts · Phase 3</h2>
 <div class="grid">
 <div class="metric"><span class="muted">Alert mode</span><strong id="alertMode">Visual only</strong></div>
 <div class="metric"><span class="muted">Last alert</span><strong id="lastAlert">None</strong></div>
@@ -381,6 +369,18 @@ iframe{height:400px}
 </div>
 <p class="note" id="idRule">Waiting for completed 5M candle data.</p>
 <p class="note">Intraday plans are provisional OHLC estimates, not guaranteed signals. No order is placed. Avoid entry if spread, volatility, liquidity or contract costs are abnormal.</p>
+</section><section class="card" id="tradePlanner"><h2>Final Trade Plan · Validated Entry</h2><p class="note">এই অংশটি Instant Intraday watch plan থেকে আলাদা। এখানে শুধু 4H → 1H → 15M → 5M validation সম্পূর্ণ হলে final LONG/SHORT execution plan দেখাবে; না হলে WAIT থাকবে।</p>
+<div class="status warn" id="decision">WAIT — data/confirmation pending</div><div class="metric" style="margin:10px 0"><span class="muted">Final trade direction / validity</span><strong id="finalSide">NO CONFIRMED TRADE · WAIT</strong><div class="note" id="finalValidation">Waiting for completed 4H, 1H, 15M and 5M confirmation.</div></div>
+<p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
+<div class="setup">
+<div class="metric"><span class="muted">Entry zone</span><strong id="entry">—</strong></div>
+<div class="metric"><span class="muted">Stop loss</span><strong id="sl">—</strong></div>
+<div class="metric"><span class="muted">Target 1 · 1:2</span><strong id="tp1">—</strong></div>
+<div class="metric"><span class="muted">Target 2 · 1:3</span><strong id="tp2">—</strong></div>
+<div class="metric"><span class="muted">Risk budget</span><strong id="riskMoney">₹125</strong></div>
+<div class="metric"><span class="muted">Position size (asset units)</span><strong id="qty">—</strong></div>
+</div>
+<p class="note">Entry/SL/Target কেবল তখনই প্রস্তাব করা হবে যখন সরল screening rules-এ দিক ও structure মেলে। এটি অর্ডার পাঠায় না। Contract multiplier, leverage, fees, funding ও slippage আলাদা করে যাচাই করতে হবে।</p>
 </section><section class="card"><h2>Live TradingView Chart</h2><div id="tv"></div><p class="note">Chart is provided by TradingView. Market price and analysis data are requested from Delta Exchange public endpoints.</p></section><section class="card"><h2>Recent OHLC Candles</h2><div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="candles"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
