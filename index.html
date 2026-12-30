@@ -318,7 +318,12 @@ td,th{padding:8px 9px;}
 <button id="run180BT">Run selected-period 3-market dual-variant backtest</button>
 <p class="note" id="revStatus">Not run. Downloads 5M history for BTCUSD, ETHUSD and XAUTUSD in API-safe chunks, aggregates 15M/1H/4H, and reports chronological 70% development / 30% untouched OOS. XAUTUSD has separate metal-session data coverage.</p>
 <div class="metrics"><div class="metric"><span class="muted">BTC original OOS</span><strong id="btcOrigOOS">—</strong></div><div class="metric"><span class="muted">BTC revised OOS</span><strong id="btcRevOOS">—</strong></div><div class="metric"><span class="muted">ETH original OOS</span><strong id="ethOrigOOS">—</strong></div><div class="metric"><span class="muted">ETH revised OOS</span><strong id="ethRevOOS">—</strong></div><div class="metric"><span class="muted">XAUT original OOS</span><strong id="xautOrigOOS">—</strong></div><div class="metric"><span class="muted">XAUT revised OOS</span><strong id="xautRevOOS">—</strong></div></div>
-<div style="overflow-x:auto"><table><thead><tr><th>Symbol</th><th>Variant</th><th>Dev trades</th><th>Dev WR</th><th>Dev Gross R</th><th>Dev Net R</th><th>OOS trades</th><th>OOS WR</th><th>OOS Gross R</th><th>OOS Net R</th><th>OOS PF</th><th>OOS Max DD</th></tr></thead><tbody id="revResults"><tr><td colspan="12">Run the selected-period test to populate results.</td></tr></tbody></table></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Symbol</th><th>Variant</th><th>Dev trades</th><th>Dev WR</th><th>Dev Gross R</th><th>Dev Net R</th><th>OOS trades</th><th>OOS WR</th><th>OOS Gross R</th><th>OOS Net R</th><th>OOS PF</th><th>OOS Max DD</th></tr></thead><tbody id="revResults"><tr><td colspan="12">Run the selected-period test to populate results.</td></tr></tbody></table></div><div class="grid" id="revChartGrid" style="margin-top:12px">
+<div class="metric" style="grid-column:1/-1"><strong>Backtest Visual Summary</strong><div class="note">Charts update after each completed 180/365-day backtest. Zero-trade samples are displayed as zero, not as a win rate.</div></div>
+<div class="metric"><strong>OOS Win Rate (%)</strong><div id="revWinChart" class="rev-chart">Run backtest to populate chart.</div></div>
+<div class="metric"><strong>OOS Net R</strong><div id="revNetChart" class="rev-chart">Run backtest to populate chart.</div></div>
+<div class="metric"><strong>Development vs OOS Trades</strong><div id="revTradeChart" class="rev-chart">Run backtest to populate chart.</div></div>
+</div>
 <p class="note" id="revAudit">No 180-day results yet. OOS period is held out chronologically; no random shuffle. XAUTUSD is a Tether Gold perpetual, not spot XAUUSD; its market sessions and available history differ from BTC/ETH.</p>
 </section><section class="card" id="phase7">
 <h2>Phase 7 · Validated Live Signal Engine</h2>
@@ -1444,12 +1449,30 @@ function revSimLifecycle(h4,h1,m15,m5,variant,costPct,splitTime){
  }
  return {trades,stageCounts};
 }
+
+function revDrawBars(targetId,rows,valueFn,formatFn){
+ const el=$(targetId);if(!el)return;
+ const labels=rows.map(r=>r.sym.replace('USD','')+' '+(r.variant==='ORIGINAL_5M'?'Orig':'Rev'));
+ const vals=rows.map(valueFn),max=Math.max(1,...vals.map(v=>Math.abs(Number(v)||0))),w=520,h=190,left=38,right=8,top=12,bottom=42,base=h-bottom,plotH=base-top;
+ const barW=Math.min(42,Math.max(18,(w-left-right)/(rows.length*1.7))),gap=(w-left-right-rows.length*barW)/(rows.length);
+ let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${targetId}" style="width:100%;height:auto;display:block">`;
+ for(let k=0;k<=4;k++){let y=top+plotH*k/4;svg+=`<line x1="${left}" y1="${y}" x2="${w-right}" y2="${y}" stroke="#49617a" stroke-width="1" opacity=".45"/><text x="${left-5}" y="${y+4}" text-anchor="end" fill="#a9bfd2" font-size="10">${formatFn(max*(1-k/4))}</text>`;}
+ rows.forEach((r,i)=>{const v=Number(vals[i])||0,bh=Math.abs(v)/max*plotH,x=left+gap/2+i*(barW+gap),y=base-bh;svg+=`<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(1,bh)}" rx="3" fill="${r.variant==='ORIGINAL_5M'?'#4d9de0':'#e5ad4b'}"/><text x="${x+barW/2}" y="${Math.max(top+10,y-4)}" text-anchor="middle" fill="#edf5ff" font-size="10">${formatFn(v)}</text><text x="${x+barW/2}" y="${base+14}" text-anchor="middle" fill="#a9bfd2" font-size="9">${labels[i]}</text>`;});
+ svg+='</svg>';el.innerHTML=svg;
+}
+function revRenderCharts(rows){
+ revDrawBars('revWinChart',rows,r=>r.oos.wr??0,v=>Number(v).toFixed(0)+'%');
+ revDrawBars('revNetChart',rows,r=>r.oos.net,v=>Number(v).toFixed(1)+'R');
+ const el=$('revTradeChart');if(el){const max=Math.max(1,...rows.flatMap(r=>[r.dev.n,r.oos.n]));let html='<div style="display:grid;gap:8px">';rows.forEach(r=>{html+=`<div><div class="note">${r.sym} · ${r.variant==='ORIGINAL_5M'?'Original':'Revised'}</div><div style="display:flex;gap:5px;align-items:center"><span style="width:30px;font-size:10px">DEV</span><div style="height:10px;width:${Math.max(1,r.dev.n/max*100)}%;background:#4d9de0;border-radius:4px"></div><b>${r.dev.n}</b></div><div style="display:flex;gap:5px;align-items:center"><span style="width:30px;font-size:10px">OOS</span><div style="height:10px;width:${Math.max(1,r.oos.n/max*100)}%;background:#e5ad4b;border-radius:4px"></div><b>${r.oos.n}</b></div></div>`;});el.innerHTML=html+'</div>';}
+}
+
 function revStats(ts){const n=ts.length,w=ts.filter(x=>x.netR>0).length,gp=ts.filter(x=>x.grossR>0).reduce((a,x)=>a+x.grossR,0),gl=-ts.filter(x=>x.grossR<0).reduce((a,x)=>a+x.grossR,0),gross=ts.reduce((a,x)=>a+x.grossR,0),net=ts.reduce((a,x)=>a+x.netR,0);let eq=0,peak=0,dd=0;for(const t of ts){eq+=t.netR;peak=Math.max(peak,eq);dd=Math.max(dd,peak-eq);}return {n,wr:n?w/n*100:null,gp,gl,gross,net,pf:gl?gp/gl:gp?Infinity:null,dd};}
 $('run180BT').addEventListener('click',async()=>{
  const btn=$('run180BT');btn.disabled=true;btn.textContent='Downloading selected-period 5M history…';$('revResults').innerHTML='';
  try{const days=Number($('btDays').value),cost=Number($('revCostPct').value);if(!(cost>=0&&cost<=2))throw Error('Cost must be between 0 and 2%');const rows=[];
   for(const sym of ['BTCUSD','ETHUSD','XAUTUSD']){set('revStatus','Downloading '+sym+' 5M candles…');const base=await revFetch180(sym,days);const h5=base,h15=revAggregate(base,'15m'),h1=revAggregate(base,'1h'),h4=revAggregate(base,'4h');const minTFcoverage=sym==='XAUTUSD'?0.52:0.95;if(h15.length<days*96*minTFcoverage)throw Error(sym+' 15M aggregation incomplete: '+h15.length+' candles; expected at least '+Math.round(days*96*minTFcoverage)+' with '+Math.round(minTFcoverage*100)+'% coverage threshold.');const splitTime=+h15[Math.floor(h15.length*.7)].time;for(const variant of ['ORIGINAL_5M','REVISED_15M']){const result=revSimLifecycle(h4,h1,h15,h5,variant,cost,splitTime);const dev=revStats(result.trades.filter(x=>x.period==='DEV')),oos=revStats(result.trades.filter(x=>x.period==='OOS'));rows.push({sym,variant,dev,oos,stages:result.stageCounts});}}
   $('revResults').innerHTML=rows.map(r=>'<tr><td>'+r.sym+'</td><td>'+r.variant+'</td><td>'+r.dev.n+'</td><td>'+(r.dev.wr===null?'—':r.dev.wr.toFixed(1)+'%')+'</td><td>'+r.dev.gross.toFixed(2)+'R</td><td>'+r.dev.net.toFixed(2)+'R</td><td>'+r.oos.n+'</td><td>'+(r.oos.wr===null?'—':r.oos.wr.toFixed(1)+'%')+'</td><td>'+r.oos.gross.toFixed(2)+'R</td><td>'+r.oos.net.toFixed(2)+'R</td><td>'+(r.oos.pf===Infinity?'∞':r.oos.pf===null?'—':r.oos.pf.toFixed(2))+'</td><td>'+r.oos.dd.toFixed(2)+'R</td></tr>').join('');
+  revRenderCharts(rows);
   const val=(s,v)=>{const r=rows.find(x=>x.sym===s&&x.variant===v);return r?r.oos.n+' trades · '+(r.oos.wr===null?'—':r.oos.wr.toFixed(1)+'%')+' · '+r.oos.net.toFixed(1)+'R':'—'};
   set('btcOrigOOS',val('BTCUSD','ORIGINAL_5M'));set('btcRevOOS',val('BTCUSD','REVISED_15M'));set('ethOrigOOS',val('ETHUSD','ORIGINAL_5M'));set('ethRevOOS',val('ETHUSD','REVISED_15M'));set('xautOrigOOS',val('XAUTUSD','ORIGINAL_5M'));set('xautRevOOS',val('XAUTUSD','REVISED_15M'));
   set('revAudit','Chronological split: first 70% development, final 30% untouched OOS. 5M base bars: locally aggregated 15M/1H/4H. Lifecycle counts: '+rows.map(r=>r.sym+' '+r.variant+' '+JSON.stringify(r.stages)).join(' | '));set('revStatus','Completed · '+days+' calendar days · BTCUSD + ETHUSD + XAUTUSD · both OB variants · '+new Date().toLocaleString());
