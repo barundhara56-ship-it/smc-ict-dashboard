@@ -100,6 +100,37 @@ td,th{padding:8px 9px;}
 /* Balanced compact mode: preserve all sections while reducing visual and layout overhead */
 .card{padding:11px;border-radius:10px}.ticker-strip{gap:7px}.ticker-card{padding:7px 10px;min-height:54px}main{gap:9px;padding:10px 12px}.metric{padding:7px}.metrics{gap:6px}td,th{padding:6px 5px}
 @media(max-width:650px){.ticker-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.ticker-card{padding:6px}.ticker-name{font-size:9px}.ticker-meta{font-size:8px}.ticker-price{font-size:13px}}
+
+/* Comfortable readable layout: restore the earlier spacious dashboard feel */
+body{font-size:14px;line-height:1.5;letter-spacing:.08px}
+header{padding:15px 24px;min-height:64px}h1{font-size:22px}header p{font-size:11px}
+.ticker-strip{padding:11px 18px;gap:12px}
+.ticker-card{min-height:78px;padding:13px 16px;border-radius:14px}
+.ticker-name{font-size:12px}.ticker-price{font-size:clamp(19px,2vw,26px)}.ticker-meta{font-size:10px}
+.desk-nav{padding:9px 18px;gap:9px}
+.desk-nav a{padding:8px 12px;font-size:11px;border-radius:9px}
+main{padding:18px 20px 30px;gap:16px}
+main>.card{padding:18px 19px;border-radius:15px}
+h2{font-size:15px;margin-bottom:14px}h3{font-size:12px}
+.grid{gap:11px}.fields{gap:11px}.field label{font-size:12px;margin-bottom:6px}
+input,select,button{font-size:14px;padding:11px 12px;border-radius:10px}button{margin-top:12px}
+.price{font-size:29px}.status{font-size:17px}.pill{font-size:11px;padding:6px 10px}
+.metrics{gap:10px}.metric{padding:12px;border-radius:11px}.metric strong{font-size:15px;margin-top:5px}
+.note{font-size:11px;line-height:1.6}.setup{gap:11px}.setup .metric strong{font-size:18px}
+td,th{padding:9px 8px;font-size:11px}
+iframe{height:400px}
+@media(max-width:1050px){main{padding:14px;gap:12px}.desk-nav{padding:8px 12px}}
+@media(max-width:650px){
+ header{padding:13px 14px;min-height:auto}h1{font-size:20px}
+ .ticker-strip{padding:8px;gap:7px}.ticker-card{min-height:65px;padding:9px 8px}.ticker-name{font-size:10px}.ticker-price{font-size:15px}.ticker-meta{font-size:8px}
+ .desk-nav{padding:7px 8px;gap:6px}.desk-nav a{font-size:10px;padding:7px 9px}
+ main{display:block;padding:10px 9px 22px}main>.card{margin:0 0 12px;padding:14px;border-radius:13px}
+ .grid,.metrics,.setup{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .metric{padding:10px}.metric strong{font-size:14px}.note{font-size:11px}
+ iframe{height:300px}
+}
+
 </style>
 </head>
 <body>
@@ -139,8 +170,8 @@ td,th{padding:8px 9px;}
 </div>
 <button id="refresh">Refresh market data &amp; analysis</button>
 <p class="muted" id="connection">Waiting to connect…</p>
-</section><section class="card" id="liveMarketPrice"><h2>Delta Exchange Market Price</h2><div class="price" id="price">—</div><div class="muted" id="updated">No market data yet</div><div class="pill" id="wsStatus">WebSocket: connecting…</div></section><section class="card" id="tradePlanner"><h2>Trade Setup Planner</h2>
-<div class="status warn" id="decision">WAIT — data/confirmation pending</div>
+</section><section class="card" id="liveMarketPrice"><h2>Delta Exchange Market Price</h2><div class="price" id="price">—</div><div class="muted" id="updated">No market data yet</div><div class="pill" id="wsStatus">WebSocket: connecting…</div></section><section class="card" id="tradePlanner"><h2>Final Trade Plan · Validated Entry</h2><p class="note">এই অংশটি Instant Intraday watch plan থেকে আলাদা। এখানে শুধু 4H → 1H → 15M → 5M validation সম্পূর্ণ হলে final LONG/SHORT execution plan দেখাবে; না হলে WAIT থাকবে।</p>
+<div class="status warn" id="decision">WAIT — data/confirmation pending</div><div class="metric" style="margin:10px 0"><span class="muted">Final trade direction / validity</span><strong id="finalSide">NO CONFIRMED TRADE · WAIT</strong><div class="note" id="finalValidation">Waiting for completed 4H, 1H, 15M and 5M confirmation.</div></div>
 <p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
 <div class="setup">
 <div class="metric"><span class="muted">Entry zone</span><strong id="entry">—</strong></div>
@@ -1272,7 +1303,7 @@ function revLifecycleStep(h4,h1,m15,m5,side,variant,nowTime){
   const k=m5.length-1;if(k>=20&&+m5[k].time+300>state.obRetestAt){const conf=rangeBreakSignal(m5,k);if(conf&&conf.side===side&&cisdChochProxy(m5,k,side)){state.stage='5M CONFIRMATION';state.confirmAt=+m5[k].time+300;state.reason='5M displacement + CISD/CHOCH confirmed';}}
  }
  if(state.stage==='5M CONFIRMATION'){revFinalizePendingSignal();}
- if(state.stage==='SIGNAL'&&Date.now()>state.expiresAt){state.stage='EXPIRED';state.reason='Signal validity window elapsed';REV.states[side]=null;if(currentSignal&&currentSignal.side===side){currentSignal=null;set('decision','WAIT — signal expired');$('decision').className='status warn';['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));set('reason','The five-minute signal validity window elapsed without execution.');}}
+ if(state.stage==='SIGNAL'&&Date.now()>state.expiresAt){state.stage='EXPIRED';state.reason='Signal validity window elapsed';REV.states[side]=null;if(currentSignal&&currentSignal.side===side){currentSignal=null;renderFinalTradePlan(null);set('decision','WAIT — signal expired');$('decision').className='status warn';['entry','sl','tp1','tp2','qty'].forEach(id=>set(id,'—'));set('reason','The five-minute signal validity window elapsed without execution.');}}
  return null;
 }
 function revFinalizePendingSignal(){
@@ -1281,11 +1312,32 @@ function revFinalizePendingSignal(){
   const m15=REV.arrays['15m'],entry=side==='LONG'?REV.lastAsk:REV.lastBid,stop=st.stop,risk=Math.abs(entry-stop),avg=m15.slice(-14).reduce((a,x)=>a+(+x.high-+x.low),0)/14;
   if(!(risk>0&&avg>0&&risk<=avg*1.5)){st.stage='EXPIRED';st.reason='Risk filter failed';continue;}
   st.stage='SIGNAL';st.signalAt=Date.now();st.expiresAt=Date.now()+5*60*1000;st.entry=entry;st.stop=stop;st.target=entry+(side==='LONG'?1:-1)*risk*2;st.reason='Confirmed; fresh executable ticker captured after 5M close';
-  currentSignal={...st,symbol:symbol(),status:'CONFIRMED',variant};set('decision','CONFIRMED '+side+' — signal only');$('decision').className='status good';set('entry',fmt(entry));set('sl',fmt(stop));set('tp1',fmt(st.target));set('tp2','—');set('reason',st.reason+' · '+variant+' · no order sent');set('p7Audit','Lifecycle: SIGNAL | '+side+' | '+variant+' | Entry '+fmt(entry)+' | SL '+fmt(stop)+' | TP '+fmt(st.target));checkCandidateAlerts();
+  currentSignal={...st,symbol:symbol(),status:'CONFIRMED',variant};renderFinalTradePlan(currentSignal);set('decision','CONFIRMED '+side+' — signal only');$('decision').className='status good';set('entry',fmt(entry));set('sl',fmt(stop));set('tp1',fmt(st.target));set('tp2','—');set('reason',st.reason+' · '+variant+' · no order sent');set('p7Audit','Lifecycle: SIGNAL | '+side+' | '+variant+' | Entry '+fmt(entry)+' | SL '+fmt(stop)+' | TP '+fmt(st.target));checkCandidateAlerts();
  }
 }
 
 
+function renderFinalTradePlan(sig){
+ if(!sig){
+  set('finalSide','NO CONFIRMED TRADE · WAIT');
+  set('finalValidation','Final plan appears only after completed 4H → 1H → 15M → 5M confirmation.');
+  return;
+ }
+ const side=sig.side||'—',entry=Number(sig.entry),stop=Number(sig.stop),risk=Math.abs(entry-stop);
+ if(!(entry>0&&stop>0&&risk>0)){
+  set('finalSide','WAIT · INVALID RISK DATA');
+  set('finalValidation','Entry or stop-loss is invalid; no trade plan can be issued.');
+  return;
+ }
+ const tp1=entry+(side==='LONG'?1:-1)*risk*2;
+ const tp2=entry+(side==='LONG'?1:-1)*risk*3;
+ set('finalSide','CONFIRMED '+side+' · SIGNAL ONLY');
+ set('finalValidation','4H/1H/15M/5M checks passed · '+(sig.variant||'validated setup')+' · no order sent.');
+ set('decision','CONFIRMED '+side+' — signal only');
+ $('decision').className='status good';
+ set('entry',fmt(entry));set('sl',fmt(stop));set('tp1',fmt(tp1));set('tp2',fmt(tp2));
+ set('reason',(sig.reason||'All coded confirmations passed')+' · '+(sig.variant||'')+' · verify costs and contract specs before any manual execution.');
+}
 function renderInstantIntradayPlan(){
  const a=REV.arrays||{},m5=a['5m']||[],m15=a['15m']||[],h1=a['1h']||[];
  const px=Number(REV.lastPrice||currentPrice||0),fmtI=v=>Number.isFinite(v)?fmt(v):'—';
@@ -1366,7 +1418,7 @@ function revEvaluateOn5mClose(closed5){
  const last15=m15[m15.length-1],t=+last15.time+900;if(t>REV.lastProcessed15m){REV.lastProcessed15m=t;}
  const variant=$('obVariant')?.value||'REVISED_15M';
  const l=revLifecycleStep(h4,h1,m15,m5,'LONG',variant,t),sh=revLifecycleStep(h4,h1,m15,m5,'SHORT',variant,t);
- const sig=l||sh; if(sig){currentSignal={...sig,symbol:symbol(),status:'CONFIRMED'};set('decision','CONFIRMED '+sig.side+' — signal only');$('decision').className='status good';set('entry',fmt(sig.entry));set('sl',fmt(sig.stop));set('tp1',fmt(sig.target));set('tp2','—');set('reason',sig.reason+' · '+sig.variant+' · no order sent');set('p7Audit','Lifecycle: '+sig.stage+' | '+sig.side+' | '+sig.variant+' | Entry '+fmt(sig.entry)+' | SL '+fmt(sig.stop)+' | TP '+fmt(sig.target));checkCandidateAlerts();}
+ const sig=l||sh; if(sig){currentSignal={...sig,symbol:symbol(),status:'CONFIRMED'};renderFinalTradePlan(currentSignal);set('decision','CONFIRMED '+sig.side+' — signal only');$('decision').className='status good';set('entry',fmt(sig.entry));set('sl',fmt(sig.stop));set('tp1',fmt(sig.target));set('tp2','—');set('reason',sig.reason+' · '+sig.variant+' · no order sent');set('p7Audit','Lifecycle: '+sig.stage+' | '+sig.side+' | '+sig.variant+' | Entry '+fmt(sig.entry)+' | SL '+fmt(sig.stop)+' | TP '+fmt(sig.target));checkCandidateAlerts();}
  set('p7Checklist',['LONG '+(REV.states.LONG?.stage||'IDLE'), 'SHORT '+(REV.states.SHORT?.stage||'IDLE')].join(' · '));
  set('p7LongStatus',REV.states.LONG?.stage||'WAIT — no active setup');set('p7ShortStatus',REV.states.SHORT?.stage||'WAIT — no active setup');set('p7LongWhy',REV.states.LONG?.reason||'Waiting for 4H/1H alignment and a new setup');set('p7ShortWhy',REV.states.SHORT?.reason||'Waiting for 4H/1H alignment and a new setup');
  revRenderConditionalPlans();renderInstantIntradayPlan();
@@ -1413,39 +1465,89 @@ function revConfirm5m(cs,idx,side){
  return +c.close<+c.open&&+c.close<+prev.open&&+c.close<priorLow;
 }
 function revSimLifecycle(h4,h1,m15,m5,variant,costPct,splitTime){
- const trades=[];let state=null,lastExit=0,stageCounts={DETECTED:0,SWEEP:0,'OB RETEST':0,'5M CONFIRMATION':0,SIGNAL:0,EXPIRED:0};
+ const trades=[];let state=null,lastExit=0,lastM5End=0;
+ const stageCounts={DETECTED:0,SWEEP:0,OB_FOUND:0,OB_INVALIDATED:0,ZONE_TOUCH:0,REJECTION:0,'OB RETEST':0,'5M CONFIRMATION':0,SIGNAL:0,EXPIRED:0};
  for(let i=30;i<m15.length;i++){
-  const closeTime=+m15[i].time+900;if(closeTime<=lastExit)continue;
-  const h4i=lastClosedAt(h4,'4h',closeTime),h1i=lastClosedAt(h1,'1h',closeTime);if(h4i<25||h1i<25)continue;
-  const d4=htfBias(h4.slice(0,h4i+1)).dir,d1=breakState(h1.slice(0,h1i+1)).dir;const side=d4==='Bullish'?'LONG':d4==='Bearish'?'SHORT':null;
-  if(state&&state.created<splitTime&&closeTime>=splitTime){stageCounts.EXPIRED++;state=null;}
-  if(state&&(!side||side!==state.side||d1!==d4)){stageCounts.EXPIRED++;state=null;}
-  if(!state&&side&&d1===d4){state={side,stage:'DETECTED',created:closeTime,detectedIndex:i};stageCounts.DETECTED++;continue;}
-  if(!state)continue;if(closeTime-state.created>4*3600){stageCounts.EXPIRED++;state=null;continue;}
-  const s=state.side;
-  if(state.stage==='DETECTED'&&i>state.detectedIndex){const sw=revSweepOnBar(m15,i,s);if(sw){state.stage='SWEEP';state.sweepIndex=i;state.sweepTime=closeTime;stageCounts.SWEEP++;}}
-  if(state.stage==='SWEEP'){
-   if(state.ob&&i>state.impulseIndex&&(s==='LONG'?+m15[i].close<state.ob.low:+m15[i].close>state.ob.high)){stageCounts.EXPIRED++;state=null;continue;}
-   const imp=i>state.sweepIndex?rangeBreakSignal(m15,i):null;if(imp&&imp.side===s&&!state.ob){const ob=revFindOB(m15,i,s,state.sweepIndex);if(ob){state.ob=ob;state.impulseIndex=i;state.stop=imp.stop;}}
-   if(state.ob){let ret=-1,retTime=0;if(variant==='REVISED_15M'){for(let j=state.impulseIndex+1;j<=i;j++){const c=m15[j],touch=+c.low<=state.ob.high&&+c.high>=state.ob.low;const mid=(state.ob.low+state.ob.high)/2;if(touch&&(s==='LONG'?+c.close>mid&&+c.close>+c.open:+c.close<mid&&+c.close<+c.open)){ret=j;retTime=+c.time+900;break;}}}else{ret=revRetest5(m5,+m15[state.impulseIndex].time+900,closeTime,state.ob,s);if(ret>=0)retTime=+m5[ret].time+300;}
-    if(ret>=0){state.stage='OB RETEST';state.retestTime=retTime;stageCounts['OB RETEST']++;}}
+  const bar=m15[i],closeTime=+bar.time+900;
+  if(closeTime<=lastExit)continue;
+  const h4i=lastClosedAt(h4,'4h',closeTime),h1i=lastClosedAt(h1,'1h',closeTime);
+  if(h4i<25||h1i<25)continue;
+  const b4=htfBias(h4.slice(0,h4i+1)).dir,b1=breakState(h1.slice(0,h1i+1)).dir;
+  const side=b4==='Bullish'?'LONG':b4==='Bearish'?'SHORT':null;
+  if(state&&(b4!==(state.side==='LONG'?'Bullish':'Bearish')||b1!==b4)){stageCounts.EXPIRED++;state=null;}
+  if(state&&closeTime-state.created>4*3600){stageCounts.EXPIRED++;state=null;}
+  if(!state){
+   if(side&&b1===b4){state={side,stage:'DETECTED',created:closeTime,detectedIndex:i,variant,ob:null,impulseIndex:-1,retestTime:0,confirmIndex:-1};stageCounts.DETECTED++;}
+   lastM5End=closeTime;continue;
   }
-  if(state.stage==='OB RETEST'){
-   const start=firstIndexAtOrAfter(m5,Math.max(closeTime,state.retestTime));let confirm=-1;
-   for(let k=start;k<m5.length&&+m5[k].time+300<=Math.min(closeTime+3600,closeTime<splitTime?splitTime:Infinity);k++){if(revConfirm5m(m5,k,s)){confirm=k;break;}}
+  const s=state.side;
+  if(state.stage==='DETECTED'&&i>state.detectedIndex){
+   const sw=revSweepOnBar(m15,i,s);
+   if(sw){state.stage='SWEEP';state.sweepIndex=i;state.sweepTime=closeTime;stageCounts.SWEEP++;}
+  }
+  if(state.stage==='SWEEP'&&i>state.sweepIndex){
+   const imp=rangeBreakSignal(m15,i);
+   if(imp&&imp.side===s){
+    const ob=revFindOB(m15,i,s,state.sweepIndex);
+    if(ob){state.ob=ob;state.impulseIndex=i;state.impulseClose=closeTime;state.stop=imp.stop;stageCounts.OB_FOUND++;}
+   }
+  }
+  if(state.stage==='SWEEP'&&state.ob){
+   if(i>state.impulseIndex&&(s==='LONG'?+bar.close<state.ob.low:+bar.close>state.ob.high)){
+    stageCounts.OB_INVALIDATED++;stageCounts.EXPIRED++;state=null;lastM5End=closeTime;continue;
+   }
+   let ret=-1,retEnd=0;
+   if(variant==='REVISED_15M'){
+    if(i>state.impulseIndex){
+     const touch=+bar.low<=state.ob.high&&+bar.high>=state.ob.low;
+     if(touch)stageCounts.ZONE_TOUCH++;
+     const mid=(state.ob.low+state.ob.high)/2;
+     const reject=touch&&(s==='LONG'?+bar.close>mid&&+bar.close>+bar.open:+bar.close<mid&&+bar.close<+bar.open);
+     if(reject){stageCounts.REJECTION++;ret=i;retEnd=closeTime;}
+    }
+   }else{
+    const from=+m15[state.impulseIndex].time+900;
+    const first=firstIndexAtOrAfter(m5,Math.max(from,lastM5End));
+    const stop=firstIndexAtOrAfter(m5,closeTime);
+    const mid=(state.ob.low+state.ob.high)/2;
+    for(let k=first;k<m5.length&&k<stop;k++){
+     const c=m5[k],touch=+c.low<=state.ob.high&&+c.high>=state.ob.low;
+     if(touch)stageCounts.ZONE_TOUCH++;
+     const reject=touch&&(s==='LONG'?+c.close>mid&&+c.close>+c.open:+c.close<mid&&+c.close<+c.open);
+     if(reject){stageCounts.REJECTION++;ret=k;retEnd=+c.time+300;break;}
+    }
+   }
+   if(ret>=0){state.stage='OB RETEST';state.retestTime=retEnd;stageCounts['OB RETEST']++;}
+  }
+  if(state&&state.stage==='OB RETEST'){
+   const first=firstIndexAtOrAfter(m5,Math.max(state.retestTime,lastM5End));
+   const stop=firstIndexAtOrAfter(m5,closeTime);
+   let confirm=-1;
+   for(let k=first;k<m5.length&&k<stop;k++){
+    if(revConfirm5m(m5,k,s)){confirm=k;break;}
+   }
    if(confirm>=0){state.stage='5M CONFIRMATION';state.confirmIndex=confirm;stageCounts['5M CONFIRMATION']++;}
   }
-  if(state.stage==='5M CONFIRMATION'){
-   const entryIndex=state.confirmIndex+1;if(entryIndex>=m5.length){stageCounts.EXPIRED++;state=null;continue;}
-   const entry=+m5[entryIndex].open,stop=state.stop,risk=Math.abs(entry-stop),atr=m15.slice(Math.max(0,i-13),i+1).reduce((a,x)=>a+(+x.high-+x.low),0)/14;
-   if(!(risk>0&&atr>0&&risk<=atr*1.5)){stageCounts.EXPIRED++;state=null;continue;}
-   const target=entry+(s==='LONG'?1:-1)*risk*2,feeR=(entry*(costPct/100))/risk,isDev=closeTime<splitTime,boundaryIndex=isDev?lastClosedAt(m5,'5m',splitTime):m5.length-1;if(isDev&&entryIndex>boundaryIndex){stageCounts.EXPIRED++;state=null;continue;}let exitIndex=Math.min(boundaryIndex,entryIndex+90),grossR=0,outcome='TIME',exitPrice=+m5[exitIndex].close;
-   for(let j=entryIndex;j<=exitIndex;j++){const c=m5[j],sl=s==='LONG'?+c.low<=stop:+c.high>=stop,tp=s==='LONG'?+c.high>=target:+c.low<=target;if(sl){grossR=-1;outcome='STOP LOSS';exitIndex=j;exitPrice=stop;break;}if(tp){grossR=2;outcome='TARGET 2R';exitIndex=j;exitPrice=target;break;}}
-   if(outcome==='TIME'&&isDev&&entryIndex+90>boundaryIndex){stageCounts.EXPIRED++;state=null;continue;}
+  if(state&&state.stage==='5M CONFIRMATION'){
+   const entryIndex=state.confirmIndex+1;
+   if(entryIndex>=m5.length){stageCounts.EXPIRED++;state=null;lastM5End=closeTime;continue;}
+   const entry=+m5[entryIndex].open,stop=state.stop,risk=Math.abs(entry-stop);
+   const atrBars=m15.slice(Math.max(0,i-13),i+1),atr=atrBars.reduce((a,x)=>a+(+x.high-+x.low),0)/Math.max(1,atrBars.length);
+   const isDev=closeTime<splitTime,boundaryIndex=isDev?lastClosedAt(m5,'5m',splitTime):m5.length-1;
+   if(!(risk>0&&Number.isFinite(risk)&&atr>0&&risk<=atr*1.5)||entryIndex>boundaryIndex){stageCounts.EXPIRED++;state=null;lastM5End=closeTime;continue;}
+   const target=entry+(s==='LONG'?1:-1)*risk*2,feeR=(entry*(costPct/100))/risk;
+   let exitIndex=Math.min(boundaryIndex,entryIndex+90),grossR=0,outcome='TIME',exitPrice=+m5[exitIndex].close;
+   for(let j=entryIndex;j<=exitIndex;j++){
+    const c=m5[j],sl=s==='LONG'?+c.low<=stop:+c.high>=stop,tp=s==='LONG'?+c.high>=target:+c.low<=target;
+    if(sl){grossR=-1;outcome='STOP LOSS';exitIndex=j;exitPrice=stop;break;}
+    if(tp){grossR=2;outcome='TARGET 2R';exitIndex=j;exitPrice=target;break;}
+   }
+   if(outcome==='TIME'&&isDev&&entryIndex+90>boundaryIndex){stageCounts.EXPIRED++;state=null;lastM5End=closeTime;continue;}
    if(outcome==='TIME')grossR=(s==='LONG'?exitPrice-entry:entry-exitPrice)/risk;
-   trades.push({side:s,variant,signalTime:closeTime,entryTime:+m5[entryIndex].time,exitTime:+m5[exitIndex].time,entry,stop,target,outcome,grossR,netR:grossR-feeR,period:closeTime<splitTime?'DEV':'OOS'});
-   state.stage='SIGNAL';stageCounts.SIGNAL++;lastExit=+m5[exitIndex].time+300;state=null;
+   trades.push({side:s,variant,signalTime:closeTime,sweepTime:state.sweepTime,obTime:+m15[state.ob.index].time,retestTime:state.retestTime,confirmTime:+m5[state.confirmIndex].time,entryTime:+m5[entryIndex].time,exitTime:+m5[exitIndex].time,entry,stop,target,exitPrice,outcome,grossR,netR:grossR-feeR,feeR,period:isDev?'DEV':'OOS'});
+   stageCounts.SIGNAL++;lastExit=+m5[exitIndex].time+300;state=null;
   }
+  lastM5End=closeTime;
  }
  return {trades,stageCounts};
 }
