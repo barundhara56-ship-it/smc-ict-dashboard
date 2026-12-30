@@ -964,21 +964,23 @@ function findOrderBlock(cs,idx,side){
  return null;
 }
 function retestAndReject5m(cs,from,to,ob,side){
+ const mid=(ob.low+ob.high)/2;
  for(let j=from;j<=to;j++){
   const c=cs[j],touch=+c.low<=ob.high&&+c.high>=ob.low;
   if(!touch)continue;
-  if(side==='LONG'&&+c.close>+c.open&&+c.close>ob.high)return j;
-  if(side==='SHORT'&&+c.close<+c.open&&+c.close<ob.low)return j;
+  if(side==='LONG'&&+c.close>+c.open&&+c.close>mid)return j;
+  if(side==='SHORT'&&+c.close<+c.open&&+c.close<mid)return j;
  }
  return -1;
 }
 function retestAndReject15m(cs,idx,ob,side){
  if(!ob||ob.index>=idx)return -1;
+ const mid=(ob.low+ob.high)/2;
  for(let j=ob.index+1;j<idx;j++){
   const c=cs[j],touch=+c.low<=ob.high&&+c.high>=ob.low;
   if(!touch)continue;
-  if(side==='LONG'&&+c.close>+c.open&&+c.close>ob.high)return j;
-  if(side==='SHORT'&&+c.close<+c.open&&+c.close<ob.low)return j;
+  if(side==='LONG'&&+c.close>+c.open&&+c.close>mid)return j;
+  if(side==='SHORT'&&+c.close<+c.open&&+c.close<mid)return j;
  }
  return -1;
 }
