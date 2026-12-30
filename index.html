@@ -1245,8 +1245,8 @@ async function revRecoverGap(previousActive,incoming){
 function revSetupState(side,nowTime,index,variant){return {side,variant,stage:'DETECTED',detectedIndex:index,createdAt:nowTime*1000,detectedAt:null,sweepAt:null,ob:null,obRetestAt:null,confirmAt:null,signalAt:null,expiresAt:0,reason:'HTF aligned; waiting for liquidity sweep'};}
 function revSweepOnBar(cs,i,side){if(i<10)return null;const prior=cs.slice(Math.max(0,i-10),i),hi=Math.max(...prior.map(x=>+x.high)),lo=Math.min(...prior.map(x=>+x.low)),c=cs[i];if(side==='LONG'&&+c.low<lo&&+c.close>lo)return {index:i,level:lo};if(side==='SHORT'&&+c.high>hi&&+c.close<hi)return {index:i,level:hi};return null;}
 function revFindOB(cs,i,side,minIndex=0){for(let j=i-1;j>=Math.max(minIndex,i-8);j--){const c=cs[j];if(side==='LONG'?+c.close<+c.open:+c.close>+c.open)return {index:j,low:+c.low,high:+c.high};}return null;}
-function revRetest15(cs,from,ob,side){for(let j=from;j<cs.length;j++){const c=cs[j],touch=+c.low<=ob.high&&+c.high>=ob.low;if(touch&&(side==='LONG'?+c.close>ob.high&&+c.close>+c.open:+c.close<ob.low&&+c.close<+c.open))return j;}return -1;}
-function revRetest5(m5,fromTime,toTime,ob,side){for(let j=firstIndexAtOrAfter(m5,fromTime);j<m5.length&&+m5[j].time<toTime;j++){const c=m5[j],touch=+c.low<=ob.high&&+c.high>=ob.low;if(touch&&(side==='LONG'?+c.close>ob.high&&+c.close>+c.open:+c.close<ob.low&&+c.close<+c.open))return j;}return -1;}
+function revRetest15(cs,from,ob,side){const mid=(ob.low+ob.high)/2;for(let j=from;j<cs.length;j++){const c=cs[j],touch=+c.low<=ob.high&&+c.high>=ob.low;if(touch&&(side==='LONG'?+c.close>mid&&+c.close>+c.open:+c.close<mid&&+c.close<+c.open))return j;}return -1;}
+function revRetest5(m5,fromTime,toTime,ob,side){const mid=(ob.low+ob.high)/2;for(let j=firstIndexAtOrAfter(m5,fromTime);j<m5.length&&+m5[j].time<toTime;j++){const c=m5[j],touch=+c.low<=ob.high&&+c.high>=ob.low;if(touch&&(side==='LONG'?+c.close>mid&&+c.close>+c.open:+c.close<mid&&+c.close<+c.open))return j;}return -1;}
 function revLifecycleStep(h4,h1,m15,m5,side,variant,nowTime){
  const state=REV.states[side],dir=side==='LONG'?'Bullish':'Bearish',b4=htfBias(h4),b1=breakState(h1);
  if(state&&(b4.dir!==dir||b1.dir!==dir)){state.stage='EXPIRED';state.reason='4H/1H alignment invalidated';REV.states[side]=null;return null;}
@@ -1412,7 +1412,7 @@ function revSimLifecycle(h4,h1,m15,m5,variant,costPct,splitTime){
   if(state.stage==='SWEEP'){
    if(state.ob&&i>state.impulseIndex&&(s==='LONG'?+m15[i].close<state.ob.low:+m15[i].close>state.ob.high)){stageCounts.EXPIRED++;state=null;continue;}
    const imp=i>state.sweepIndex?rangeBreakSignal(m15,i):null;if(imp&&imp.side===s&&!state.ob){const ob=revFindOB(m15,i,s,state.sweepIndex);if(ob){state.ob=ob;state.impulseIndex=i;state.stop=imp.stop;}}
-   if(state.ob){let ret=-1,retTime=0;if(variant==='REVISED_15M'){for(let j=state.impulseIndex+1;j<=i;j++){const c=m15[j],touch=+c.low<=state.ob.high&&+c.high>=state.ob.low;if(touch&&(s==='LONG'?+c.close>state.ob.high&&+c.close>+c.open:+c.close<state.ob.low&&+c.close<+c.open)){ret=j;retTime=+c.time+900;break;}}}else{ret=revRetest5(m5,+m15[state.impulseIndex].time+900,closeTime,state.ob,s);if(ret>=0)retTime=+m5[ret].time+300;}
+   if(state.ob){let ret=-1,retTime=0;if(variant==='REVISED_15M'){for(let j=state.impulseIndex+1;j<=i;j++){const c=m15[j],touch=+c.low<=state.ob.high&&+c.high>=state.ob.low;const mid=(state.ob.low+state.ob.high)/2;if(touch&&(s==='LONG'?+c.close>mid&&+c.close>+c.open:+c.close<mid&&+c.close<+c.open)){ret=j;retTime=+c.time+900;break;}}}else{ret=revRetest5(m5,+m15[state.impulseIndex].time+900,closeTime,state.ob,s);if(ret>=0)retTime=+m5[ret].time+300;}
     if(ret>=0){state.stage='OB RETEST';state.retestTime=retTime;stageCounts['OB RETEST']++;}}
   }
   if(state.stage==='OB RETEST'){
