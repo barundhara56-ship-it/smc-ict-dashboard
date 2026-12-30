@@ -132,7 +132,11 @@ iframe{height:400px}
 }
 
 </style>
-</head>
+<style>
+#instantIntraday #tradePlanner{display:block!important;visibility:visible!important;width:100%;max-width:100%;grid-column:1/-1!important;box-sizing:border-box}
+#instantIntraday #tradePlanner .setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:640px){#instantIntraday #tradePlanner .setup{grid-template-columns:1fr 1fr}}
+</style></head>
 <body>
 <header><h1>SMC / ICT Dashboard</h1><p>BTCUSD · ETHUSD · XAUTUSD  |  Delta Exchange India  |  Signal-only desk</p></header>
 <section aria-label="Live prices for all three markets" class="ticker-strip">
@@ -369,7 +373,7 @@ iframe{height:400px}
 </div>
 <p class="note" id="idRule">Waiting for completed 5M candle data.</p>
 <p class="note">Intraday plans are provisional OHLC estimates, not guaranteed signals. No order is placed. Avoid entry if spread, volatility, liquidity or contract costs are abnormal.</p>
-</section><section class="card" id="tradePlanner"><h2>Final Trade Plan · Validated Entry</h2><p class="note">এই অংশটি Instant Intraday watch plan থেকে আলাদা। এখানে শুধু 4H → 1H → 15M → 5M validation সম্পূর্ণ হলে final LONG/SHORT execution plan দেখাবে; না হলে WAIT থাকবে।</p>
+<div class="card" id="tradePlanner" style="margin-top:16px;padding:16px;border:1px solid #3a5270;border-radius:12px;background:#142238"><h2>Final Trade Plan · Validated Entry</h2><p class="note">এই অংশটি Instant Intraday watch plan থেকে আলাদা। এখানে শুধু 4H → 1H → 15M → 5M validation সম্পূর্ণ হলে final LONG/SHORT execution plan দেখাবে; না হলে WAIT থাকবে।</p>
 <div class="status warn" id="decision">WAIT — data/confirmation pending</div><div class="metric" style="margin:10px 0"><span class="muted">Final trade direction / validity</span><strong id="finalSide">NO CONFIRMED TRADE · WAIT</strong><div class="note" id="finalValidation">Waiting for completed 4H, 1H, 15M and 5M confirmation.</div></div>
 <p class="note" id="reason">কোনো সেটআপ নিশ্চিত না হলে ট্রেড নেওয়া যাবে না।</p>
 <div class="setup">
@@ -381,7 +385,7 @@ iframe{height:400px}
 <div class="metric"><span class="muted">Position size (asset units)</span><strong id="qty">—</strong></div>
 </div>
 <p class="note">Entry/SL/Target কেবল তখনই প্রস্তাব করা হবে যখন সরল screening rules-এ দিক ও structure মেলে। এটি অর্ডার পাঠায় না। Contract multiplier, leverage, fees, funding ও slippage আলাদা করে যাচাই করতে হবে।</p>
-</section><section class="card"><h2>Live TradingView Chart</h2><div id="tv"></div><p class="note">Chart is provided by TradingView. Market price and analysis data are requested from Delta Exchange public endpoints.</p></section><section class="card"><h2>Recent OHLC Candles</h2><div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="candles"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section></main>
+</div></section><section class="card"><h2>Live TradingView Chart</h2><div id="tv"></div><p class="note">Chart is provided by TradingView. Market price and analysis data are requested from Delta Exchange public endpoints.</p></section><section class="card"><h2>Recent OHLC Candles</h2><div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="candles"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
 let currentPrice=null, lastCandles=[], currentSignal=null, loadInProgress=false, lastSignalAlertKey='';
