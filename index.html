@@ -318,25 +318,12 @@ td,th{padding:8px 9px;}
 <button id="run180BT">Run selected-period 3-market dual-variant backtest</button>
 <p class="note" id="revStatus">Not run. Downloads 5M history for BTCUSD, ETHUSD and XAUTUSD in API-safe chunks, aggregates 15M/1H/4H, and reports chronological 70% development / 30% untouched OOS. XAUTUSD has separate metal-session data coverage.</p>
 <div class="metrics"><div class="metric"><span class="muted">BTC original OOS</span><strong id="btcOrigOOS">—</strong></div><div class="metric"><span class="muted">BTC revised OOS</span><strong id="btcRevOOS">—</strong></div><div class="metric"><span class="muted">ETH original OOS</span><strong id="ethOrigOOS">—</strong></div><div class="metric"><span class="muted">ETH revised OOS</span><strong id="ethRevOOS">—</strong></div><div class="metric"><span class="muted">XAUT original OOS</span><strong id="xautOrigOOS">—</strong></div><div class="metric"><span class="muted">XAUT revised OOS</span><strong id="xautRevOOS">—</strong></div></div>
-<div style="overflow-x:auto"><table><thead><tr><th>Symbol</th><th>Variant</th><th>Dev trades</th><th>Dev WR</th><th>Dev Gross R</th><th>Dev Net R</th><th>OOS trades</th><th>OOS WR</th><th>OOS Gross R</th><th>OOS Net R</th><th>OOS PF</th><th>OOS Max DD</th></tr></thead><tbody id="revResults"><tr><td colspan="12">Run the selected-period test to populate results.</td></tr></tbody></table></div><section class="metric" id="simpleReport" style="margin-top:14px;padding:14px">
-<strong style="font-size:18px">Simple Backtest Report</strong>
-<div class="note">সহজ ভাষায় ফলাফল · Development = strategy তৈরি করার data · OOS = আলাদা unseen test data</div>
-<div id="simpleReportSummary" class="grid" style="margin-top:10px">
-<div class="metric"><span class="muted">Total OOS Trades</span><strong>—</strong></div>
-<div class="metric"><span class="muted">Average Win Rate</span><strong>—</strong></div>
-<div class="metric"><span class="muted">Combined Net R</span><strong>—</strong></div>
-</div>
-<div id="simpleReportRows" style="display:grid;gap:10px;margin-top:12px">
-<div class="note">Backtest চালানোর পর BTC, ETH ও XAUT-এর সহজ রিপোর্ট এখানে দেখা যাবে।</div>
-</div>
-<div class="note" id="simpleReportNote" style="margin-top:10px">Win Rate কেবল Closed Trade থাকলে দেখানো হবে। 0 trade হলে Win Rate N/A থাকবে, 0% নয়।</div>
+<div style="overflow-x:auto"><table><thead><tr><th>Symbol</th><th>Variant</th><th>Dev trades</th><th>Dev WR</th><th>Dev Gross R</th><th>Dev Net R</th><th>OOS trades</th><th>OOS WR</th><th>OOS Gross R</th><th>OOS Net R</th><th>OOS PF</th><th>OOS Max DD</th></tr></thead><tbody id="revResults"><tr><td colspan="12">Run the selected-period test to populate results.</td></tr></tbody></table></div><section class="metric" id="singleBacktestReport" style="margin-top:14px;padding:14px">
+<strong style="font-size:18px">Complete Backtest Report · Single Chart</strong>
+<div class="note">একটি চার্টেই BTCUSD, ETHUSD ও XAUTUSD-এর Original বনাম Revised ফলাফল। Net R বারটি লাভ/ক্ষতির দিক ও পরিমাণ দেখায়।</div>
+<div id="singleBacktestChart" style="width:100%;overflow-x:auto;margin-top:10px">Backtest চালানোর পর সম্পূর্ণ রিপোর্ট এখানে দেখা যাবে।</div>
+<div class="note" id="singleBacktestNote" style="margin-top:8px">OOS হলো শেষের 30% unseen test data। Closed trade না থাকলে Win Rate N/A থাকবে।</div>
 </section>
-<div class="grid" id="revChartGrid" style="margin-top:12px">
-<div class="metric" style="grid-column:1/-1"><strong>Backtest Visual Summary</strong><div class="note">Charts update after each completed 180/365-day backtest. Zero-trade samples are displayed as zero, not as a win rate.</div></div>
-<div class="metric"><strong>OOS Win Rate (%)</strong><div id="revWinChart" class="rev-chart">Run backtest to populate chart.</div></div>
-<div class="metric"><strong>OOS Net R</strong><div id="revNetChart" class="rev-chart">Run backtest to populate chart.</div></div>
-<div class="metric"><strong>Development vs OOS Trades</strong><div id="revTradeChart" class="rev-chart">Run backtest to populate chart.</div></div>
-</div>
 <p class="note" id="revAudit">No 180-day results yet. OOS period is held out chronologically; no random shuffle. XAUTUSD is a Tether Gold perpetual, not spot XAUUSD; its market sessions and available history differ from BTC/ETH.</p>
 </section><section class="card" id="phase7">
 <h2>Phase 7 · Validated Live Signal Engine</h2>
@@ -1474,21 +1461,31 @@ function revDrawBars(targetId,rows,valueFn,formatFn){
  svg+='</svg>';el.innerHTML=svg;
 }
 
-function revRenderSimpleReport(rows,days){
- const summary=$('simpleReportSummary'),list=$('simpleReportRows'),note=$('simpleReportNote');
- const oos=rows.map(r=>r.oos),total=oos.reduce((a,x)=>a+x.n,0),net=oos.reduce((a,x)=>a+x.net,0);
- const wins=oos.reduce((a,x)=>a+(x.n*(x.wr||0)/100),0),wr=total?wins/total*100:null;
- summary.innerHTML='<div class="metric"><span class="muted">Total OOS Trades</span><strong>'+total+'</strong></div><div class="metric"><span class="muted">Combined Win Rate</span><strong>'+(wr===null?'N/A':wr.toFixed(1)+'%')+'</strong></div><div class="metric"><span class="muted">Combined Net R</span><strong>'+net.toFixed(2)+'R</strong></div>';
- const max=Math.max(1,...rows.map(r=>Math.abs(r.oos.net)));
- list.innerHTML=rows.map(r=>{
-  const label=r.sym+' · '+(r.variant==='ORIGINAL_5M'?'Original 5M':'Revised 15M');
-  const x=r.oos,rate=x.wr===null?'N/A':x.wr.toFixed(1)+'%';
-  const bar=Math.abs(x.net)/max*100,positive=x.net>=0;
-  return '<div class="metric" style="padding:12px"><strong>'+label+'</strong><div class="grid" style="margin-top:8px"><div><span class="muted">Closed trades</span><strong>'+x.n+'</strong></div><div><span class="muted">Win rate</span><strong>'+rate+'</strong></div><div><span class="muted">Gross R</span><strong>'+x.gross.toFixed(2)+'R</strong></div><div><span class="muted">Net R</span><strong>'+x.net.toFixed(2)+'R</strong></div><div><span class="muted">Profit factor</span><strong>'+(x.pf===Infinity?'∞':x.pf===null?'N/A':x.pf.toFixed(2))+'</strong></div><div><span class="muted">Max drawdown</span><strong>'+x.dd.toFixed(2)+'R</strong></div></div><div class="note" style="margin-top:8px">Net R comparison (bar length shows absolute size)</div><div style="height:12px;background:#263a50;border-radius:8px;overflow:hidden"><div style="height:12px;width:'+bar+'%;background:'+(positive?'#2aa879':'#d66b6b')+';border-radius:8px"></div></div><div class="note">'+(positive?'Positive':'Negative')+' net result · '+days+' days</div></div>';
- }).join('');
- note.textContent=total?'OOS = final 30% unseen test period. Combined Win Rate is weighted by closed trades. Net R includes the entered round-trip cost estimate. This is a historical simulation, not a live signal or proof of profitability.':'No closed OOS trades in this run. Win Rate is N/A because there is no trade sample; Gross R and Net R are 0.00R.';
-}
 
+function revRenderSimpleReport(rows,days){
+ const el=$('singleBacktestChart'),note=$('singleBacktestNote');if(!el)return;
+ const W=1120,rowH=58,top=54,left=12,right=18,headH=42,H=top+headH+rows.length*rowH+18;
+ const cols=[{x:12,t:'MARKET / MODEL',w:180},{x:200,t:'TRADES',w:65},{x:275,t:'WIN RATE',w:75},{x:360,t:'GROSS R',w:80},{x:450,t:'NET R',w:80},{x:540,t:'PROFIT FACTOR',w:95},{x:645,t:'MAX DD',w:75},{x:735,t:'NET R BAR',w:360}];
+ const max=Math.max(1,...rows.map(r=>Math.abs(r.oos.net)));
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Complete backtest report chart" style="width:100%;min-width:760px;height:auto;display:block;font-family:Arial,sans-serif">';
+ svg+='<rect x="0" y="0" width="'+W+'" height="'+H+'" rx="10" fill="#101f32"/>';
+ cols.forEach(c=>svg+='<text x="'+c.x+'" y="28" fill="#a9bfd2" font-size="12" font-weight="700">'+c.t+'</text>');
+ rows.forEach((r,i)=>{
+  const y=top+headH+i*rowH,x=r.oos.net,barW=Math.abs(x)/max*300,positive=x>=0;
+  const variant=r.variant==='ORIGINAL_5M'?'Original 5M':'Revised 15M';
+  const wr=r.oos.wr===null?'N/A':r.oos.wr.toFixed(1)+'%';
+  const pf=r.oos.pf===Infinity?'∞':r.oos.pf===null?'N/A':r.oos.pf.toFixed(2);
+  svg+='<rect x="8" y="'+(y-24)+'" width="'+(W-16)+'" height="48" rx="7" fill="'+(i%2?'#172a40':'#1b3049')+'"/>';
+  const vals=[[r.sym+' · '+variant,12,13,'#f0f6fc','700'],[String(r.oos.n),200,14,'#f0f6fc','600'],[wr,275,14,'#f0f6fc','600'],[r.oos.gross.toFixed(2)+'R',360,14,'#f0f6fc','600'],[r.oos.net.toFixed(2)+'R',450,14,positive?'#4bd19b':'#ff8585','700'],[pf,540,14,'#f0f6fc','600'],[r.oos.dd.toFixed(2)+'R',645,14,'#f0f6fc','600']];
+  vals.forEach(v=>svg+='<text x="'+v[1]+'" y="'+(y+5)+'" fill="'+v[3]+'" font-size="'+v[2]+'" font-weight="'+v[4]+'">'+v[0]+'</text>');
+  const bx=755,by=y-8;svg+='<line x1="'+bx+'" y1="'+(by+8)+'" x2="'+(bx+310)+'" y2="'+(by+8)+'" stroke="#52677f" stroke-width="2"/>';
+  svg+='<rect x="'+bx+'" y="'+by+'" width="'+Math.max(2,barW)+'" height="16" rx="4" fill="'+(positive?'#2aa879':'#d66b6b')+'"/>';
+  svg+='<text x="'+Math.min(bx+315,bx+barW+8)+'" y="'+(y+5)+'" fill="'+(positive?'#4bd19b':'#ff8585')+'" font-size="12" font-weight="700">'+(positive?'+':'')+x.toFixed(2)+'R</text>';
+ });
+ svg+='</svg>';el.innerHTML=svg;
+ const total=rows.reduce((a,r)=>a+r.oos.n,0),net=rows.reduce((a,r)=>a+r.oos.net,0);
+ note.textContent='Selected period: '+days+' days · OOS closed trades: '+total+' · Combined OOS Net R: '+net.toFixed(2)+'R. Win Rate is N/A when no closed trades exist. Results are historical OHLC simulations, not live signals or proof of profitability.';
+}
 function revRenderCharts(rows){
  revDrawBars('revWinChart',rows,r=>r.oos.wr??0,v=>Number(v).toFixed(0)+'%');
  revDrawBars('revNetChart',rows,r=>r.oos.net,v=>Number(v).toFixed(1)+'R');
@@ -1501,7 +1498,6 @@ $('run180BT').addEventListener('click',async()=>{
  try{const days=Number($('btDays').value),cost=Number($('revCostPct').value);if(!(cost>=0&&cost<=2))throw Error('Cost must be between 0 and 2%');const rows=[];
   for(const sym of ['BTCUSD','ETHUSD','XAUTUSD']){set('revStatus','Downloading '+sym+' 5M candles…');const base=await revFetch180(sym,days);const h5=base,h15=revAggregate(base,'15m'),h1=revAggregate(base,'1h'),h4=revAggregate(base,'4h');const minTFcoverage=sym==='XAUTUSD'?0.52:0.95;if(h15.length<days*96*minTFcoverage)throw Error(sym+' 15M aggregation incomplete: '+h15.length+' candles; expected at least '+Math.round(days*96*minTFcoverage)+' with '+Math.round(minTFcoverage*100)+'% coverage threshold.');const splitTime=+h15[Math.floor(h15.length*.7)].time;for(const variant of ['ORIGINAL_5M','REVISED_15M']){const result=revSimLifecycle(h4,h1,h15,h5,variant,cost,splitTime);const dev=revStats(result.trades.filter(x=>x.period==='DEV')),oos=revStats(result.trades.filter(x=>x.period==='OOS'));rows.push({sym,variant,dev,oos,stages:result.stageCounts});}}
   $('revResults').innerHTML=rows.map(r=>'<tr><td>'+r.sym+'</td><td>'+r.variant+'</td><td>'+r.dev.n+'</td><td>'+(r.dev.wr===null?'—':r.dev.wr.toFixed(1)+'%')+'</td><td>'+r.dev.gross.toFixed(2)+'R</td><td>'+r.dev.net.toFixed(2)+'R</td><td>'+r.oos.n+'</td><td>'+(r.oos.wr===null?'—':r.oos.wr.toFixed(1)+'%')+'</td><td>'+r.oos.gross.toFixed(2)+'R</td><td>'+r.oos.net.toFixed(2)+'R</td><td>'+(r.oos.pf===Infinity?'∞':r.oos.pf===null?'—':r.oos.pf.toFixed(2))+'</td><td>'+r.oos.dd.toFixed(2)+'R</td></tr>').join('');
-  revRenderCharts(rows);
   revRenderSimpleReport(rows,days);
   const val=(s,v)=>{const r=rows.find(x=>x.sym===s&&x.variant===v);return r?r.oos.n+' trades · '+(r.oos.wr===null?'—':r.oos.wr.toFixed(1)+'%')+' · '+r.oos.net.toFixed(1)+'R':'—'};
   set('btcOrigOOS',val('BTCUSD','ORIGINAL_5M'));set('btcRevOOS',val('BTCUSD','REVISED_15M'));set('ethOrigOOS',val('ETHUSD','ORIGINAL_5M'));set('ethRevOOS',val('ETHUSD','REVISED_15M'));set('xautOrigOOS',val('XAUTUSD','ORIGINAL_5M'));set('xautRevOOS',val('XAUTUSD','REVISED_15M'));
