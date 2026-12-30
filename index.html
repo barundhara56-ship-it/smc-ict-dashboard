@@ -1399,6 +1399,14 @@ async function revFetch180(symbolName,days){
  while(cursor<now){const end=Math.min(now,cursor+step);const url=endpoints+'/v2/history/candles?resolution=5m&symbol='+encodeURIComponent(symbolName)+'&start='+cursor+'&end='+end;const x=await getJSON(url);if(!x.success||!Array.isArray(x.result))throw Error(symbolName+' 5M history request failed near '+new Date(cursor*1000).toISOString());for(const c of x.result)if(validCandle(c))all.set(+c.time,c);cursor=end;calls++;set('revStatus',symbolName+' historical download '+Math.min(100,Math.round((cursor-from)/(now-from)*100))+'% · '+calls+' chunks');if(calls%4===0)await new Promise(r=>setTimeout(r,250));}
  const base=closedCandles(Array.from(all.values()),'5m',now);const minCoverage=symbolName==='XAUTUSD'?0.52:0.95;if(base.length<days*24*12*minCoverage)throw Error(symbolName+' history incomplete: '+base.length+' bars; minimum expected coverage '+Math.round(minCoverage*100)+'% of a 24/7 series. Metals have scheduled session/weekend closures, so the lower XAUT threshold is intentional.');return base;
 }
+function revConfirm5m(cs,idx,side){
+ if(idx<20)return false;
+ const c=cs[idx],prev=cs[idx-1],recent=cs.slice(idx-5,idx),range=+c.high-+c.low,body=Math.abs(+c.close-+c.open);
+ if(!(range>0&&body/range>=.45))return false;
+ const priorHigh=Math.max(...recent.map(x=>+x.high)),priorLow=Math.min(...recent.map(x=>+x.low));
+ if(side==='LONG')return +c.close>+c.open&&+c.close>+prev.open&&+c.close>priorHigh;
+ return +c.close<+c.open&&+c.close<+prev.open&&+c.close<priorLow;
+}
 function revSimLifecycle(h4,h1,m15,m5,variant,costPct,splitTime){
  const trades=[];let state=null,lastExit=0,stageCounts={DETECTED:0,SWEEP:0,'OB RETEST':0,'5M CONFIRMATION':0,SIGNAL:0,EXPIRED:0};
  for(let i=30;i<m15.length;i++){
@@ -1419,7 +1427,7 @@ function revSimLifecycle(h4,h1,m15,m5,variant,costPct,splitTime){
   }
   if(state.stage==='OB RETEST'){
    const start=firstIndexAtOrAfter(m5,Math.max(closeTime,state.retestTime));let confirm=-1;
-   for(let k=start;k<m5.length&&+m5[k].time+300<=Math.min(closeTime+1800,closeTime<splitTime?splitTime:Infinity);k++){const q=rangeBreakSignal(m5,k);if(q&&q.side===s&&cisdChochProxy(m5,k,s)){confirm=k;break;}}
+   for(let k=start;k<m5.length&&+m5[k].time+300<=Math.min(closeTime+3600,closeTime<splitTime?splitTime:Infinity);k++){if(revConfirm5m(m5,k,s)){confirm=k;break;}}
    if(confirm>=0){state.stage='5M CONFIRMATION';state.confirmIndex=confirm;stageCounts['5M CONFIRMATION']++;}
   }
   if(state.stage==='5M CONFIRMATION'){
